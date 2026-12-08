@@ -24,10 +24,12 @@ const pruefe = (b, text) => {
   if (!b) fehler.push(text);
   console.log(`${b ? "✓" : "✗"} ${text}`);
 };
-const browser = await chromium.launch();
+const proxy = process.env.HTTPS_PROXY || process.env.https_proxy;
+// Hinter einem Firmen-/Sandbox-Proxy die API über den Proxy erreichen (lokale Seite direkt)
+const browser = await chromium.launch(proxy ? { proxy: { server: proxy, bypass: "localhost,127.0.0.1" } } : {});
 try {
   for (const breite of [390, 360]) {
-    const ctx = await browser.newContext({ viewport: { width: breite, height: 844 }, deviceScaleFactor: Number(process.env.DSF ?? 1), acceptDownloads: true, hasTouch: true, isMobile: true });
+    const ctx = await browser.newContext({ viewport: { width: breite, height: 844 }, deviceScaleFactor: Number(process.env.DSF ?? 1), acceptDownloads: true, ignoreHTTPSErrors: !!proxy, hasTouch: true, isMobile: true });
     const page = await ctx.newPage();
     const konsole = [];
     page.on("console", (m) => m.type() === "error" && konsole.push(m.text()));
@@ -95,6 +97,20 @@ try {
     if (breite === 390) {
       await page.evaluate(() => window.scrollTo(0, 0));
       await page.screenshot({ path: `${OUT}/390-start.png` });
+    }
+    // Claude-Modus mit ungültigem Schlüssel: SDK lädt im Browser, Fehler wird verständlich angezeigt
+    if (breite === 390) {
+      await page.evaluate(() => localStorage.setItem("moebelstudio.apikey", "sk-ant-ungueltig-test"));
+      await page.reload();
+      await page.locator('.beispiel[data-id="klassisch"]').click();
+      await page.waitForSelector(".brutto");
+      await page.locator('[data-aktion="modus"][data-wert="claude"]').click();
+      await page.locator('[data-aktion="analysieren"]').click();
+      await page.waitForSelector("#s2 .fehler", { timeout: 60000 });
+      const meldung = await page.locator("#s2 .fehler").innerText();
+      pruefe(/Schlüssel ist ungültig|Keine Verbindung|Anfrage abgelehnt|API-Fehler/.test(meldung), `[${breite}] Claude-Fehlermeldung: ${meldung.split("\n")[0]}`);
+      // erwartete Netzwerkfehler (401/Proxy) nicht als Konsolenfehler werten
+      for (let i = konsole.length - 1; i >= 0; i--) if (/Failed to load resource|anthropic/i.test(konsole[i])) konsole.splice(i, 1);
     }
     pruefe(konsole.length === 0, `[${breite}] keine Konsolenfehler ${konsole.join(" | ")}`);
     await ctx.close();

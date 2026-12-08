@@ -1,0 +1,199 @@
+{
+  "title": "KommodeStruktur",
+  "$comment": "schema_version 1.0.0",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "ist_kommode": {
+      "type": "boolean",
+      "description": "true, wenn das Bild eine Kommode bzw. ein Schubladenmöbel zeigt"
+    },
+    "begruendung": {
+      "type": "string",
+      "description": "Kurze Begründung auf Deutsch"
+    },
+    "konfidenz": {
+      "type": "number",
+      "description": "Sicherheit der Erkennung zwischen 0 und 1"
+    },
+    "ansicht": {
+      "type": "string",
+      "enum": [
+        "frontal",
+        "schraeg",
+        "seitlich"
+      ]
+    },
+    "verhaeltnis_breite_zu_hoehe": {
+      "type": "number",
+      "description": "Breite / Höhe des Korpus ohne Sockel"
+    },
+    "spalten": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "breite_rel": {
+            "type": "number",
+            "description": "Anteil an der Korpusbreite, Summe aller Spalten = 1"
+          },
+          "schubladen": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "hoehe_rel": {
+                  "type": "number",
+                  "description": "Anteil an der Fronthöhe der Spalte, Summe = 1"
+                }
+              },
+              "required": [
+                "hoehe_rel"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Schubladen von oben nach unten"
+          }
+        },
+        "required": [
+          "breite_rel",
+          "schubladen"
+        ],
+        "additionalProperties": false
+      },
+      "description": "Spalten von links nach rechts"
+    },
+    "sockel": {
+      "type": "object",
+      "properties": {
+        "typ": {
+          "type": "string",
+          "enum": [
+            "fuesse",
+            "sockelblende",
+            "kufen",
+            "ohne"
+          ]
+        },
+        "hoehe_rel_zur_gesamthoehe": {
+          "type": "number",
+          "description": "Sockel- bzw. Fußhöhe / Gesamthöhe"
+        },
+        "fussform": {
+          "type": "string",
+          "enum": [
+            "konisch",
+            "gerade",
+            "metall_haarnadel",
+            "keine"
+          ]
+        }
+      },
+      "required": [
+        "typ",
+        "hoehe_rel_zur_gesamthoehe",
+        "fussform"
+      ],
+      "additionalProperties": false
+    },
+    "deckel": {
+      "type": "object",
+      "properties": {
+        "ueberstand": {
+          "type": "boolean"
+        },
+        "staerke_optik": {
+          "type": "string",
+          "enum": [
+            "duenn",
+            "normal",
+            "massiv"
+          ]
+        }
+      },
+      "required": [
+        "ueberstand",
+        "staerke_optik"
+      ],
+      "additionalProperties": false
+    },
+    "fronten": {
+      "type": "object",
+      "properties": {
+        "art": {
+          "type": "string",
+          "enum": [
+            "aufliegend",
+            "eingelegt"
+          ]
+        },
+        "fugenbild": {
+          "type": "string",
+          "enum": [
+            "schmal",
+            "breit"
+          ]
+        }
+      },
+      "required": [
+        "art",
+        "fugenbild"
+      ],
+      "additionalProperties": false
+    },
+    "griffe": {
+      "type": "object",
+      "properties": {
+        "art": {
+          "type": "string",
+          "enum": [
+            "knopf",
+            "buegel",
+            "griffleiste",
+            "griffmulde_gefraest",
+            "push_to_open"
+          ]
+        }
+      },
+      "required": [
+        "art"
+      ],
+      "additionalProperties": false
+    },
+    "holz_optik": {
+      "type": "string",
+      "description": "z. B. eiche_hell, nussbaum, kiefer, weiss_lackiert"
+    },
+    "oberflaeche": {
+      "type": "string",
+      "enum": [
+        "geoelt",
+        "lackiert",
+        "gebeizt"
+      ]
+    },
+    "nicht_abbildbar": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Details, die die Vorlage nicht abbilden kann"
+    }
+  },
+  "required": [
+    "ist_kommode",
+    "begruendung",
+    "konfidenz",
+    "ansicht",
+    "verhaeltnis_breite_zu_hoehe",
+    "spalten",
+    "sockel",
+    "deckel",
+    "fronten",
+    "griffe",
+    "holz_optik",
+    "oberflaeche",
+    "nicht_abbildbar"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,342 @@
+{
+  "title": "KommodeParameter",
+  "$comment": "schema_version 1.0.0",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "type": "string"
+    },
+    "holzart": {
+      "type": "string",
+      "enum": [
+        "kiefer",
+        "fichte",
+        "buche",
+        "eiche",
+        "esche",
+        "nussbaum",
+        "birke_multiplex"
+      ]
+    },
+    "oberflaeche": {
+      "type": "string",
+      "enum": [
+        "geoelt",
+        "lackiert",
+        "gebeizt"
+      ]
+    },
+    "gesamt_breite": {
+      "type": "number"
+    },
+    "gesamt_hoehe": {
+      "type": "number"
+    },
+    "gesamt_tiefe": {
+      "type": "number"
+    },
+    "korpus_breite": {
+      "type": "number"
+    },
+    "korpus_hoehe": {
+      "type": "number"
+    },
+    "korpus_tiefe": {
+      "type": "number"
+    },
+    "korpus_staerke": {
+      "type": "number"
+    },
+    "korpus_material": {
+      "type": "string"
+    },
+    "lichte_breite": {
+      "type": "number"
+    },
+    "lichte_hoehe": {
+      "type": "number"
+    },
+    "lichte_tiefe": {
+      "type": "number"
+    },
+    "deckel_aufgesetzt": {
+      "type": "boolean"
+    },
+    "deckel_ueberstand_seite": {
+      "type": "number"
+    },
+    "deckel_ueberstand_vorn": {
+      "type": "number"
+    },
+    "deckel_staerke": {
+      "type": "number"
+    },
+    "boden_staerke": {
+      "type": "number"
+    },
+    "rueckwand_staerke": {
+      "type": "number"
+    },
+    "rueckwand_material": {
+      "type": "string"
+    },
+    "rueckwand_nut_abstand": {
+      "type": "number"
+    },
+    "rueckwand_nut_tiefe": {
+      "type": "number"
+    },
+    "sockel_typ": {
+      "type": "string",
+      "enum": [
+        "fuesse",
+        "sockelblende",
+        "kufen",
+        "ohne"
+      ]
+    },
+    "sockel_hoehe": {
+      "type": "number"
+    },
+    "sockel_rueckversatz": {
+      "type": "number"
+    },
+    "fuss_form": {
+      "type": "string",
+      "enum": [
+        "konisch",
+        "gerade",
+        "metall_haarnadel",
+        "keine"
+      ]
+    },
+    "fuss_anzahl": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "spalten_anzahl": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "mittelwand_anzahl": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "spalten_lichte_breiten": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      }
+    },
+    "spalten_x": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      }
+    },
+    "front_art": {
+      "type": "string",
+      "enum": [
+        "aufliegend",
+        "eingelegt"
+      ]
+    },
+    "front_aufgesetzt": {
+      "type": "boolean"
+    },
+    "front_staerke": {
+      "type": "number"
+    },
+    "front_material": {
+      "type": "string"
+    },
+    "frontfuge": {
+      "type": "number"
+    },
+    "griff_art": {
+      "type": "string",
+      "enum": [
+        "knopf",
+        "buegel",
+        "griffleiste",
+        "griffmulde_gefraest",
+        "push_to_open"
+      ]
+    },
+    "schubladen_anzahl": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "schublade_spalte": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": -9007199254740991,
+        "maximum": 9007199254740991
+      }
+    },
+    "schublade_front_x": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      }
+    },
+    "schublade_front_y": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      }
+    },
+    "schublade_front_breite": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      }
+    },
+    "schublade_front_hoehe": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      }
+    },
+    "schublade_kasten_breite": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      }
+    },
+    "schublade_kasten_hoehe": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      }
+    },
+    "schublade_kasten_tiefe": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      }
+    },
+    "schublade_kasten_y": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      }
+    },
+    "fuehrung_laenge": {
+      "type": "number"
+    },
+    "fuehrung_luft_seite": {
+      "type": "number"
+    },
+    "zargen_staerke": {
+      "type": "number"
+    },
+    "zargen_material": {
+      "type": "string"
+    },
+    "schubkasten_boden_staerke": {
+      "type": "number"
+    },
+    "schubkasten_boden_material": {
+      "type": "string"
+    },
+    "kippsicherung": {
+      "type": "boolean"
+    },
+    "hinweise": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "regelprotokoll": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "regel": {
+            "type": "string"
+          },
+          "aenderung": {
+            "type": "string"
+          },
+          "grund": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "regel",
+          "aenderung",
+          "grund"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "schema_version",
+    "holzart",
+    "oberflaeche",
+    "gesamt_breite",
+    "gesamt_hoehe",
+    "gesamt_tiefe",
+    "korpus_breite",
+    "korpus_hoehe",
+    "korpus_tiefe",
+    "korpus_staerke",
+    "korpus_material",
+    "lichte_breite",
+    "lichte_hoehe",
+    "lichte_tiefe",
+    "deckel_aufgesetzt",
+    "deckel_ueberstand_seite",
+    "deckel_ueberstand_vorn",
+    "deckel_staerke",
+    "boden_staerke",
+    "rueckwand_staerke",
+    "rueckwand_material",
+    "rueckwand_nut_abstand",
+    "rueckwand_nut_tiefe",
+    "sockel_typ",
+    "sockel_hoehe",
+    "sockel_rueckversatz",
+    "fuss_form",
+    "fuss_anzahl",
+    "spalten_anzahl",
+    "mittelwand_anzahl",
+    "spalten_lichte_breiten",
+    "spalten_x",
+    "front_art",
+    "front_aufgesetzt",
+    "front_staerke",
+    "front_material",
+    "frontfuge",
+    "griff_art",
+    "schubladen_anzahl",
+    "schublade_spalte",
+    "schublade_front_x",
+    "schublade_front_y",
+    "schublade_front_breite",
+    "schublade_front_hoehe",
+    "schublade_kasten_breite",
+    "schublade_kasten_hoehe",
+    "schublade_kasten_tiefe",
+    "schublade_kasten_y",
+    "fuehrung_laenge",
+    "fuehrung_luft_seite",
+    "zargen_staerke",
+    "zargen_material",
+    "schubkasten_boden_staerke",
+    "schubkasten_boden_material",
+    "kippsicherung",
+    "hinweise",
+    "regelprotokoll"
+  ],
+  "additionalProperties": false
+}

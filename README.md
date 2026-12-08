@@ -28,4 +28,13 @@ Ohne API-Schlüssel funktioniert alles über die manuelle Eingabe und die Beispi
 - Fachlogik ohne DOM in `src/core/` (`scale`, `decompose`, `calculate`) – später auch für OpenSCAD und die Möbelstudio-App
 - Tests: `npm test` (Vitest), Build: `npm run build`, Oberflächen-Check: `npm run e2e` (Playwright, 390 px)
 
+## Prüfen (lokal oder in der Cloud-Session)
+
+```sh
+npm ci
+npm test          # Vitest: Fachlogik, Analyse-Prüfung, JSON-Schemas, OpenSCAD-Variablen
+npm run build     # TypeScript + Vite
+npm run e2e       # Playwright bei 390 px und 360 px: komplette Kette, Exporte, keine Konsolenfehler
+```
+
 Doku: [`docs/ANNAHMEN.md`](docs/ANNAHMEN.md), [`docs/SCHNITTSTELLE.md`](docs/SCHNITTSTELLE.md), Projektregeln in [`CLAUDE.md`](CLAUDE.md).
