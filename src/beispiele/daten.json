@@ -1,0 +1,319 @@
+[
+  {
+    "id": "klassisch",
+    "name": "Klassisch, 4 Schubladen",
+    "masse": {
+      "breite": 800,
+      "hoehe": 900,
+      "tiefe": 450,
+      "holzart": "eiche"
+    },
+    "struktur": {
+      "ist_kommode": true,
+      "konfidenz": 0.92,
+      "ansicht": "frontal",
+      "deckel": {
+        "ueberstand": false,
+        "staerke_optik": "normal"
+      },
+      "fronten": {
+        "art": "aufliegend",
+        "fugenbild": "schmal"
+      },
+      "oberflaeche": "geoelt",
+      "nicht_abbildbar": [],
+      "begruendung": "Freistehende Kommode mit vier übereinanderliegenden Schubladen auf Holzfüßen.",
+      "verhaeltnis_breite_zu_hoehe": 1.02,
+      "spalten": [
+        {
+          "breite_rel": 1,
+          "schubladen": [
+            {
+              "hoehe_rel": 0.22
+            },
+            {
+              "hoehe_rel": 0.24
+            },
+            {
+              "hoehe_rel": 0.26
+            },
+            {
+              "hoehe_rel": 0.28
+            }
+          ]
+        }
+      ],
+      "sockel": {
+        "typ": "fuesse",
+        "hoehe_rel_zur_gesamthoehe": 0.12,
+        "fussform": "konisch"
+      },
+      "griffe": {
+        "art": "knopf"
+      },
+      "holz_optik": "eiche_hell"
+    },
+    "bild": "beispiele/klassisch.svg"
+  },
+  {
+    "id": "sideboard",
+    "name": "Sideboard, 2 × 3 Schubladen",
+    "masse": {
+      "breite": 1600,
+      "hoehe": 800,
+      "tiefe": 450,
+      "holzart": "nussbaum"
+    },
+    "struktur": {
+      "ist_kommode": true,
+      "konfidenz": 0.88,
+      "ansicht": "frontal",
+      "deckel": {
+        "ueberstand": false,
+        "staerke_optik": "normal"
+      },
+      "fronten": {
+        "art": "aufliegend",
+        "fugenbild": "schmal"
+      },
+      "oberflaeche": "geoelt",
+      "nicht_abbildbar": [],
+      "begruendung": "Breite Kommode mit zwei Schubladenstapeln à drei Schubladen auf zurückversetztem Sockel.",
+      "verhaeltnis_breite_zu_hoehe": 2.2,
+      "spalten": [
+        {
+          "breite_rel": 0.5,
+          "schubladen": [
+            {
+              "hoehe_rel": 0.3333333333333333
+            },
+            {
+              "hoehe_rel": 0.3333333333333333
+            },
+            {
+              "hoehe_rel": 0.3333333333333333
+            }
+          ]
+        },
+        {
+          "breite_rel": 0.5,
+          "schubladen": [
+            {
+              "hoehe_rel": 0.3333333333333333
+            },
+            {
+              "hoehe_rel": 0.3333333333333333
+            },
+            {
+              "hoehe_rel": 0.3333333333333333
+            }
+          ]
+        }
+      ],
+      "sockel": {
+        "typ": "sockelblende",
+        "hoehe_rel_zur_gesamthoehe": 0.1,
+        "fussform": "keine"
+      },
+      "griffe": {
+        "art": "buegel"
+      },
+      "holz_optik": "nussbaum"
+    },
+    "bild": "beispiele/sideboard.svg"
+  },
+  {
+    "id": "midcentury",
+    "name": "Mid-Century auf Haarnadelfüßen",
+    "masse": {
+      "breite": 1200,
+      "hoehe": 750,
+      "tiefe": 400,
+      "holzart": "esche"
+    },
+    "struktur": {
+      "ist_kommode": true,
+      "konfidenz": 0.85,
+      "ansicht": "frontal",
+      "deckel": {
+        "ueberstand": true,
+        "staerke_optik": "massiv"
+      },
+      "fronten": {
+        "art": "aufliegend",
+        "fugenbild": "schmal"
+      },
+      "oberflaeche": "geoelt",
+      "nicht_abbildbar": [],
+      "begruendung": "Niedrige Kommode mit 2 × 2 grifflosen Schubladen, massiver Deckplatte mit Überstand und Haarnadelfüßen.",
+      "verhaeltnis_breite_zu_hoehe": 2.1,
+      "spalten": [
+        {
+          "breite_rel": 0.5,
+          "schubladen": [
+            {
+              "hoehe_rel": 0.5
+            },
+            {
+              "hoehe_rel": 0.5
+            }
+          ]
+        },
+        {
+          "breite_rel": 0.5,
+          "schubladen": [
+            {
+              "hoehe_rel": 0.5
+            },
+            {
+              "hoehe_rel": 0.5
+            }
+          ]
+        }
+      ],
+      "sockel": {
+        "typ": "fuesse",
+        "hoehe_rel_zur_gesamthoehe": 0.25,
+        "fussform": "metall_haarnadel"
+      },
+      "griffe": {
+        "art": "push_to_open"
+      },
+      "holz_optik": "esche_natur"
+    },
+    "bild": "beispiele/midcentury.svg"
+  },
+  {
+    "id": "lowboard",
+    "name": "Lowboard, 3 Spalten, weiß",
+    "masse": {
+      "breite": 1800,
+      "hoehe": 600,
+      "tiefe": 450,
+      "holzart": "birke_multiplex"
+    },
+    "struktur": {
+      "ist_kommode": true,
+      "konfidenz": 0.8,
+      "ansicht": "frontal",
+      "deckel": {
+        "ueberstand": false,
+        "staerke_optik": "normal"
+      },
+      "fronten": {
+        "art": "eingelegt",
+        "fugenbild": "breit"
+      },
+      "oberflaeche": "lackiert",
+      "nicht_abbildbar": [],
+      "begruendung": "Flaches Lowboard mit drei Spalten, eingelegten Fronten mit Schattenfuge und gefrästen Griffmulden auf Kufen.",
+      "verhaeltnis_breite_zu_hoehe": 3.6,
+      "spalten": [
+        {
+          "breite_rel": 0.3,
+          "schubladen": [
+            {
+              "hoehe_rel": 0.5
+            },
+            {
+              "hoehe_rel": 0.5
+            }
+          ]
+        },
+        {
+          "breite_rel": 0.4,
+          "schubladen": [
+            {
+              "hoehe_rel": 1
+            }
+          ]
+        },
+        {
+          "breite_rel": 0.3,
+          "schubladen": [
+            {
+              "hoehe_rel": 0.5
+            },
+            {
+              "hoehe_rel": 0.5
+            }
+          ]
+        }
+      ],
+      "sockel": {
+        "typ": "kufen",
+        "hoehe_rel_zur_gesamthoehe": 0.15,
+        "fussform": "keine"
+      },
+      "griffe": {
+        "art": "griffmulde_gefraest"
+      },
+      "holz_optik": "weiss_lackiert"
+    },
+    "bild": "beispiele/lowboard.svg"
+  },
+  {
+    "id": "hochkommode",
+    "name": "Hochkommode, 6 Schubladen",
+    "masse": {
+      "breite": 600,
+      "hoehe": 1200,
+      "tiefe": 400,
+      "holzart": "kiefer"
+    },
+    "struktur": {
+      "ist_kommode": true,
+      "konfidenz": 0.9,
+      "ansicht": "frontal",
+      "deckel": {
+        "ueberstand": true,
+        "staerke_optik": "normal"
+      },
+      "fronten": {
+        "art": "aufliegend",
+        "fugenbild": "schmal"
+      },
+      "oberflaeche": "geoelt",
+      "nicht_abbildbar": [
+        "abgerundete Kanten der Deckplatte"
+      ],
+      "begruendung": "Schmale, hohe Kommode mit sechs Schubladen, Griffleisten und Sockel.",
+      "verhaeltnis_breite_zu_hoehe": 0.55,
+      "spalten": [
+        {
+          "breite_rel": 1,
+          "schubladen": [
+            {
+              "hoehe_rel": 0.14
+            },
+            {
+              "hoehe_rel": 0.15
+            },
+            {
+              "hoehe_rel": 0.16
+            },
+            {
+              "hoehe_rel": 0.17
+            },
+            {
+              "hoehe_rel": 0.18
+            },
+            {
+              "hoehe_rel": 0.2
+            }
+          ]
+        }
+      ],
+      "sockel": {
+        "typ": "sockelblende",
+        "hoehe_rel_zur_gesamthoehe": 0.07,
+        "fussform": "keine"
+      },
+      "griffe": {
+        "art": "griffleiste"
+      },
+      "holz_optik": "kiefer"
+    },
+    "bild": "beispiele/hochkommode.svg"
+  }
+]
