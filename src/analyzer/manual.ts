@@ -48,7 +48,7 @@ export function manuellZuStruktur(m: ManuelleEingabe): KommodeStruktur {
     }),
     sockel: {
       typ: m.sockel_typ,
-      hoehe_rel_zur_gesamthoehe: m.sockel_typ === "ohne" ? 0 : m.sockel_rel,
+      hoehe_rel_zur_gesamthoehe: m.sockel_typ === "ohne" || m.sockel_typ === "haengend" ? 0 : m.sockel_rel || 0.12,
       fussform: m.sockel_typ === "fuesse" ? m.fussform : "keine",
     },
     deckel: { ueberstand: m.deckel_ueberstand, staerke_optik: m.deckel_optik },

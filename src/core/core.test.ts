@@ -67,8 +67,11 @@ function pruefeInvarianten(p: ReturnType<typeof scale>) {
     const h = summe(idx.map((i) => p.schublade_front_hoehe[i])) + (idx.length - 1) * p.frontfuge;
     if (p.front_art === "aufliegend" && !p.deckel_aufgesetzt) expect(h).toBeCloseTo(p.korpus_hoehe, 5);
     // keine Überlappung, von oben nach unten
-    for (let k = 1; k < idx.length; k++)
-      expect(p.schublade_front_y[idx[k - 1]] - (p.schublade_front_y[idx[k]] + p.schublade_front_hoehe[idx[k]])).toBeCloseTo(p.frontfuge, 5);
+    for (let k = 1; k < idx.length; k++) {
+      const beideSchubladen = p.fach_art[idx[k - 1]] === "schublade" && p.fach_art[idx[k]] === "schublade";
+      const soll = p.front_art === "eingelegt" && !beideSchubladen ? p.frontfuge * 2 + p.korpus_staerke : p.frontfuge;
+      expect(p.schublade_front_y[idx[k - 1]] - (p.schublade_front_y[idx[k]] + p.schublade_front_hoehe[idx[k]])).toBeCloseTo(soll, 5);
+    }
   }
 }
 

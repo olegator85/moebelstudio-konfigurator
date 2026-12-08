@@ -344,7 +344,8 @@ export function decompose(p: KommodeParameter): Zerlegung {
   };
   const topfBohrungen = (laenge: number, kanteY: number, wer: string): Bearbeitung[] => {
     const anzahl = laenge <= 900 ? 2 : laenge <= 1600 ? 3 : 4;
-    const xs = Array.from({ length: anzahl }, (_, k) => r1(K.topf_rand + ((laenge - 2 * K.topf_rand) * k) / (anzahl - 1)));
+    const rand = Math.min(K.topf_rand, laenge / 4);
+    const xs = Array.from({ length: anzahl }, (_, k) => r1(rand + ((laenge - 2 * rand) * k) / (anzahl - 1)));
     return xs.map((x) => ({ typ: "bohrung" as const, x, y: kanteY, durchmesser: K.topf_d, tiefe: K.topf_tiefe, seite: "unten" as const, beschreibung: `Topfbohrung ${wer}` }));
   };
 
@@ -427,7 +428,7 @@ export function decompose(p: KommodeParameter): Zerlegung {
           kanten: ["Oberkante gerundet r = 2 mm"],
           bearbeitungen: [
             { ...zargenNut, laenge: innen },
-            ...[60, innen - 60].map((x) => ({ typ: "bohrung" as const, x: r1(x), y: r1(kh / 2), durchmesser: 4, tiefe: zs, beschreibung: "Frontbefestigung, durchgehend" })),
+            ...(innen >= 200 ? [60, innen - 60] : [innen / 2]).map((x) => ({ typ: "bohrung" as const, x: r1(x), y: r1(kh / 2), durchmesser: 4, tiefe: zs, beschreibung: "Frontbefestigung, durchgehend" })),
           ],
           hinweis: "Front wird von innen angeschraubt (Frontverstellung möglich).",
         }),
@@ -641,7 +642,7 @@ export function decompose(p: KommodeParameter): Zerlegung {
   if (lamellos) beschlaege.push({ id: "B-LAMELLO", art: "verbinder", bezeichnung: "Lamello Nr. 20", anzahl: lamellos, einheit: "Stk" });
   const duebel = Math.ceil(zaehle((b) => b.typ === "bohrung" && b.beschreibung.startsWith("Dübel")) / (p.deckel_aufgesetzt ? 2 : 1));
   if (duebel) beschlaege.push({ id: "B-DUEBEL", art: "verbinder", bezeichnung: "Holzdübel 8/6 × 30–40 mm", anzahl: duebel, einheit: "Stk" });
-  beschlaege.push({ id: "B-SCHRAUBEN", art: "schraube", bezeichnung: "Spanplattenschrauben 3,5 × 16 (Führungen, Fronten, Bänder)", anzahl: p.schubladen_anzahl * 16 + topfbaender * 4, einheit: "Stk" });
+  if (p.schubladen_anzahl + topfbaender > 0) beschlaege.push({ id: "B-SCHRAUBEN", art: "schraube", bezeichnung: "Spanplattenschrauben 3,5 × 16 (Führungen, Fronten, Bänder)", anzahl: p.schubladen_anzahl * 16 + topfbaender * 4, einheit: "Stk" });
   if (p.sockel_typ === "fuesse") {
     const formName = { konisch: "konische Holzfüße", gerade: "gerade Holzfüße", metall_haarnadel: "Haarnadelfüße Metall", keine: "Füße" }[p.fuss_form];
     beschlaege.push({ id: "B-FUESSE", art: "fuss", bezeichnung: `${formName} ${p.sockel_hoehe} mm mit Montageplatte`, anzahl: p.fuss_anzahl, einheit: "Stk", mass: p.sockel_hoehe });

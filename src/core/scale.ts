@@ -155,6 +155,21 @@ export function scale(struktur: KommodeStruktur, eingabe: Eingabe, regelnTeil?: 
   };
   let breiten = breitenBerechnen();
   for (;;) {
+    if (spalten.length < 2) break;
+    const schmal = breiten.reduce((m, w, i) => (w < breiten[m] ? i : m), 0);
+    if (breiten[schmal] >= regeln.min_spalten_breite) break;
+    const nachbar = schmal === 0 ? 1 : schmal === spalten.length - 1 ? schmal - 1 : breiten[schmal - 1] <= breiten[schmal + 1] ? schmal - 1 : schmal + 1;
+    const [a, b] = [Math.min(schmal, nachbar), Math.max(schmal, nachbar)];
+    const bleibt = breiten[a] >= breiten[b] ? spalten[a] : spalten[b];
+    log(
+      "Spalten-Mindestbreite",
+      `Spalte ${schmal + 1} mit Spalte ${nachbar + 1} zusammengelegt (${spalten.length} → ${spalten.length - 1})`,
+      `Lichte Breite ${Math.round(breiten[schmal])} mm < ${regeln.min_spalten_breite} mm.`,
+    );
+    spalten.splice(a, 2, { ...bleibt, breite_rel: spalten[a].breite_rel + spalten[b].breite_rel });
+    breiten = breitenBerechnen();
+  }
+  for (;;) {
     const zuBreit = breiten.findIndex((w, i) => hatSchubladen(spalten[i]) && w - 2 * regeln.fuehrung_luft_seite > regeln.max_schubkasten_breite);
     if (zuBreit < 0) break;
     if (spalten.length >= regeln.max_spalten) {
@@ -234,6 +249,9 @@ export function scale(struktur: KommodeStruktur, eingabe: Eingabe, regelnTeil?: 
     }
     const zone = zoneOben - zoneUnten;
 
+    /** Eingelegte Fronten: zwischen Fächern, die nicht beide Schubladen sind, liegt ein sichtbarer Zwischenboden (t + Fuge). */
+    const zusatz = (a: FachArt[]) =>
+      a.slice(1).map((x, j) => (frontArt === "eingelegt" && !(x === "schublade" && a[j] === "schublade") ? t + fuge : 0));
     let rel = normiere(sp.hoehen_rel);
     let arten = [...sp.arten];
     const minH = (a: FachArt) => (a === "schublade" ? regeln.front_min_hoehe : regeln.fach_min_hoehe);
@@ -242,7 +260,7 @@ export function scale(struktur: KommodeStruktur, eingabe: Eingabe, regelnTeil?: 
     let hoehen: number[] = [];
     let rest = 0;
     for (let iter = 0; iter < 50; iter++) {
-      const summe = zone - anzahlFugen(rel.length) * fuge;
+      const summe = zone - anzahlFugen(rel.length) * fuge - zusatz(arten).reduce((a, b) => a + b, 0);
       hoehen = rel.map((r) => Math.floor(r * summe));
       const roh = rel.map((r) => r * summe);
       rest = Math.round((summe - hoehen.reduce((a, b) => a + b, 0)) * 10) / 10;
@@ -289,10 +307,11 @@ export function scale(struktur: KommodeStruktur, eingabe: Eingabe, regelnTeil?: 
 
     // Fronten von oben nach unten
     let oben = frontArt === "aufliegend" ? zoneOben : zoneOben - fuge;
+    const luecke = zusatz(arten);
     hoehen.forEach((h, j) => {
       const fy = r1(oben - h);
       const frontOben = oben;
-      oben = fy - fuge;
+      oben = fy - fuge - (luecke[j] ?? 0);
       const art = arten[j];
       out.art.push(art);
       out.fluegel.push(art === "tuer" ? (fb >= regeln.tuer_zweifluegelig_ab ? 2 : 1) : 0);

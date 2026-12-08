@@ -25,6 +25,8 @@ export interface Regeln {
   min_tiefe: number;
   max_tiefe: number;
   max_spalten: number;
+  /** Mindest-Lichtbreite einer Spalte; schmalere werden mit dem Nachbarn zusammengelegt */
+  min_spalten_breite: number;
   /** Mittelwand/zusätzliche Spalte, wenn ein Schubkasten breiter würde */
   max_schubkasten_breite: number;
   frontfuge: number;
@@ -85,6 +87,7 @@ export const STANDARD_REGELN: Regeln = {
   min_tiefe: 300,
   max_tiefe: 600,
   max_spalten: 3,
+  min_spalten_breite: 250,
   max_schubkasten_breite: 1000,
   frontfuge: 3,
   frontfuge_breit: 5,

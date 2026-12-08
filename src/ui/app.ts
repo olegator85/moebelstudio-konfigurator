@@ -21,6 +21,7 @@ import {
   HOLZART_NAMEN,
   HOLZARTEN,
   OBERFLAECHEN,
+  SCHEMA_VERSION,
   SOCKELTYPEN,
   type Eingabe,
   type FachArt,
@@ -110,7 +111,7 @@ export class App {
             </details>`,
           )
           .join("")}
-        <p class="fuss">Kostensätze und Regeln sind <b>Beispielwerte</b> – bitte in den Einstellungen prüfen.</p>
+        <p class="fuss">Kostensätze und Regeln sind <b>Beispielwerte</b> – bitte in den Einstellungen prüfen.<br><span class="version">Version ${esc(__VERSION__)} · Schema ${SCHEMA_VERSION}</span></p>
       </main>
       <dialog id="dlg-einstellungen" class="dlg"></dialog>
       <dialog id="dlg-verlauf" class="dlg"></dialog>
@@ -344,7 +345,7 @@ export class App {
       <div class="raster2">
         <label class="feld"><span>Sockel</span><select data-feld="struktur" ${d} data-name="sockel_typ">${opt(SOCKELTYPEN, m.sockel_typ, NAMEN.sockel)}</select></label>
         ${m.sockel_typ === "fuesse" ? `<label class="feld"><span>Fußform</span><select data-feld="struktur" ${d} data-name="fussform">${opt(FUSSFORMEN.filter((f) => f !== "keine"), m.fussform, NAMEN.fuss)}</select></label>` : ""}
-        ${m.sockel_typ !== "ohne" ? `<label class="feld"><span>Sockelhöhe <small>${Math.round(m.sockel_rel * 100)} % der Höhe</small></span><input type="range" min="0.02" max="0.3" step="0.01" value="${m.sockel_rel}" data-feld="struktur" ${d} data-name="sockel_rel"></label>` : ""}
+        ${m.sockel_typ !== "ohne" && m.sockel_typ !== "haengend" ? `<label class="feld"><span>Sockelhöhe <small>${Math.round((m.sockel_rel || 0.12) * 100)} % der Höhe</small></span><input type="range" min="0.02" max="0.3" step="0.01" value="${m.sockel_rel || 0.12}" data-feld="struktur" ${d} data-name="sockel_rel"></label>` : ""}
         <label class="feld"><span>Griffe</span><select data-feld="struktur" ${d} data-name="griff">${opt(GRIFFARTEN, m.griff, NAMEN.griff)}</select></label>
         <label class="feld"><span>Fronten</span><select data-feld="struktur" ${d} data-name="front_art">${opt(FRONTARTEN, m.front_art, NAMEN.front)}</select></label>
         <label class="feld"><span>Fugenbild</span><select data-feld="struktur" ${d} data-name="fugenbild">${opt(["schmal", "breit"] as const, m.fugenbild, { schmal: "schmal", breit: "breit (Schattenfuge)" })}</select></label>
@@ -477,13 +478,29 @@ export class App {
         ${s.nicht_abbildbar.length ? `<p class="warnung">Nicht abbildbar: ${s.nicht_abbildbar.map(esc).join(", ")}</p>` : ""}
         ${this.rohAntwort(a?.roh)}
       </div>
+      <div id="s3-anpassung"></div>
       <h3>Korrigieren <small>(rechnet sofort neu)</small></h3>
       ${this.strukturFormular(w, "korrektur")}
       ${this.st.eingabe.aenderungen ? `<button class="knopf" data-aktion="zuruecksetzen">Änderungen verwerfen</button>` : ""}`;
+    this.zeigeAnpassung();
+  }
+
+  /** Zeigt, wenn die Konstruktionsregeln die Aufteilung gegenüber dem Formular verändert haben. */
+  private zeigeAnpassung() {
+    const ziel = this.root.querySelector("#s3-anpassung");
+    if (!ziel) return;
+    const p = this.ergebnis?.p;
+    const relevant = ["Mittelwand automatisch", "Spalten-Mindestbreite", "Front-Mindesthöhe", "Front-Höchsthöhe", "Maximal Spalten"];
+    const eintraege = p?.regelprotokoll.filter((r) => relevant.includes(r.regel)) ?? [];
+    ziel.innerHTML = eintraege.length
+      ? `<div class="warnung anpassung"><b>Von den Bauregeln angepasst</b> (gebaut wird: ${p!.spalten_anzahl} Spalte${p!.spalten_anzahl > 1 ? "n" : ""}, ${p!.faecher_anzahl} Fächer):
+          <ul>${eintraege.map((r) => `<li>${esc(r.aenderung)} – ${esc(r.grund)}</li>`).join("")}</ul></div>`
+      : "";
   }
 
   // ---------- Schritte 4–6 ----------
   private zeigeErgebnis() {
+    this.zeigeAnpassung();
     const e = this.ergebnis;
     const leer = `<p class="leer">Noch kein Ergebnis.</p>`;
     if (!e) {
@@ -496,7 +513,7 @@ export class App {
     const { p, z, k, pb } = e;
     // Schritt 4
     const zaehl = FACHARTEN.map((a) => [a, p.fach_art.filter((x) => x === a).length] as const).filter(([, c]) => c > 0);
-    this.$("#s4-kurz").textContent = `${p.spalten_anzahl} Sp. · ${zaehl.map(([a, c]) => `${c} ${a === "offen" ? "offen" : FACHART_NAMEN[a]}`).join(", ")}`;
+    this.$("#s4-kurz").textContent = `${p.spalten_anzahl} Sp. · ${zaehl.map(([a, c]) => `${c} ${c === 1 ? FACHART_NAMEN[a] : { schublade: "Schubladen", klappe: "Klappen", tuer: "Türen", offen: "offen" }[a]}`).join(", ")}`;
     this.$("#s4-inhalt").innerHTML = `
       <div class="vergleich">
         <figure>${this.st.bild ? `<img src="${this.st.bild.dataUrl}" alt="Vorlage">` : `<div class="ohnebild">kein Foto</div>`}<figcaption>Vorlage</figcaption></figure>
@@ -742,7 +759,8 @@ export class App {
     if (w.griff !== s.griffe.art) aend.griff_art = w.griff;
     this.st.eingabe = { ...this.st.eingabe, aenderungen: Object.keys(aend).length ? aend : undefined };
     s.sockel.fussform = w.sockel_typ === "fuesse" ? (w.fussform === "keine" ? "konisch" : w.fussform) : s.sockel.fussform;
-    if (w.sockel_typ !== "ohne") s.sockel.hoehe_rel_zur_gesamthoehe = w.sockel_rel || s.sockel.hoehe_rel_zur_gesamthoehe;
+    if (w.sockel_typ !== "ohne" && w.sockel_typ !== "haengend")
+      s.sockel.hoehe_rel_zur_gesamthoehe = w.sockel_rel || s.sockel.hoehe_rel_zur_gesamthoehe || 0.12;
     s.fronten = { art: w.front_art, fugenbild: w.fugenbild };
     s.deckel = { ueberstand: w.deckel_ueberstand, staerke_optik: w.deckel_optik };
     this.rechne();

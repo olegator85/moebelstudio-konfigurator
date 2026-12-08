@@ -215,3 +215,6 @@ a.knopf { color: inherit; text-decoration: none; display: inline-flex; align-ite
 .fach-klappe { background: #f3e7d6; }
 .fach-tuer { background: #e9dcc8; }
 .fach-offen { background: #3b3129; color: #fff; border-color: #3b3129; }
+
+.version { font-size: .72rem; color: var(--grau); }
+.anpassung ul { margin: 6px 0 0; padding-left: 18px; font-size: .86rem; }
