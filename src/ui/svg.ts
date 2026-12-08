@@ -1,4 +1,4 @@
-import type { KommodeParameter, Teil } from "../core/schema";
+import type { KommodeParameter, KommodeStruktur, Teil } from "../core/schema";
 import type { PlattenGruppe } from "../core/plattenbedarf";
 import { dez } from "../core/export";
 
@@ -63,33 +63,64 @@ export function kontrollZeichnung(p: KommodeParameter): string {
     const x = p.spalten_x[i] - t;
     out.push(`<rect x="${x}" y="${Y(s + t + p.lichte_hoehe)}" width="${t}" height="${p.lichte_hoehe}" fill="none" ${linie} stroke-dasharray="${fs / 3} ${fs / 4}" opacity=".6"/>`);
   }
-  // Fronten
-  for (let i = 0; i < p.schubladen_anzahl; i++) {
+  // Fronten / Fächer
+  const g = p.griff_art;
+  const griffFarbe = "#3a3a3a";
+  const griff = (x: number, y: number, w: number, h: number, gx: number, gy: number) => {
+    if (g === "knopf") out.push(`<circle cx="${gx}" cy="${gy}" r="${Math.min(15, h / 8)}" fill="${griffFarbe}"/>`);
+    else if (g === "buegel") {
+      const la = w < 300 ? 96 : w < 600 ? 128 : 192;
+      out.push(`<rect x="${gx - la / 2 - 10}" y="${gy - 6}" width="${la + 20}" height="12" rx="6" fill="${griffFarbe}"/>`);
+    } else if (g === "griffleiste") out.push(`<rect x="${x}" y="${Y(y + h) - 4}" width="${w}" height="12" fill="#9aa0a6"/>`);
+    else if (g === "griffmulde_gefraest") {
+      const lg = Math.min(200, w * 0.4);
+      out.push(`<path d="M${gx - lg / 2} ${Y(y + h)} q${lg / 2} ${40} ${lg} 0" fill="#00000030"/>`);
+    }
+  };
+  const symbol = `fill="none" stroke="#2f2a24" stroke-width="${sw}" vector-effect="non-scaling-stroke" stroke-dasharray="${fs / 3} ${fs / 4}" opacity=".45"`;
+  const anzahl = p.faecher_anzahl ?? p.schubladen_anzahl;
+  for (let i = 0; i < anzahl; i++) {
+    const art = p.fach_art?.[i] ?? "schublade";
     const x = p.schublade_front_x[i];
     const y = p.schublade_front_y[i];
     const w = p.schublade_front_breite[i];
     const h = p.schublade_front_hoehe[i];
-    out.push(`<rect x="${x}" y="${Y(y + h)}" width="${w}" height="${h}" fill="${farbe}" ${linie}/>`);
     const cx = x + w / 2;
     const cy = Y(y + h / 2);
-    const g = p.griff_art;
-    const griffFarbe = "#3a3a3a";
-    if (g === "knopf") {
-      const xs = w > 600 ? [x + w / 4, x + (3 * w) / 4] : [cx];
-      for (const gx of xs) out.push(`<circle cx="${gx}" cy="${cy}" r="${Math.min(15, h / 8)}" fill="${griffFarbe}"/>`);
-    } else if (g === "buegel") {
-      const la = w < 300 ? 96 : w < 600 ? 128 : 192;
-      const xs = w > 900 ? [x + w / 4, x + (3 * w) / 4] : [cx];
-      for (const gx of xs) out.push(`<rect x="${gx - la / 2 - 10}" y="${cy - 6}" width="${la + 20}" height="12" rx="6" fill="${griffFarbe}"/>`);
-    } else if (g === "griffleiste") {
-      out.push(`<rect x="${x}" y="${Y(y + h) - 4}" width="${w}" height="12" fill="#9aa0a6"/>`);
-    } else if (g === "griffmulde_gefraest") {
-      const lg = Math.min(200, w * 0.4);
-      out.push(`<path d="M${cx - lg / 2} ${Y(y + h)} q${lg / 2} ${40} ${lg} 0" fill="#00000030"/>`);
+    let textFarbe = dunkel ? "#fff" : "#2f2a24";
+    if (art === "offen") {
+      out.push(`<rect x="${x}" y="${Y(y + h)}" width="${w}" height="${h}" fill="#3b3129" opacity=".7" ${linie}/>`);
+      textFarbe = "#fff";
+    } else if (art === "tuer") {
+      const fl = p.fach_fluegel?.[i] || 1;
+      const fw = (w - (fl - 1) * p.frontfuge) / fl;
+      for (let f = 0; f < fl; f++) {
+        const fx = x + f * (fw + p.frontfuge);
+        out.push(`<rect x="${fx}" y="${Y(y + h)}" width="${fw}" height="${h}" fill="${farbe}" ${linie}/>`);
+        // Anschlag außen (links bzw. rechts), Öffnungssymbol zeigt zum Band
+        const band = f === 0 ? fx : fx + fw;
+        const frei = f === 0 ? fx + fw : fx;
+        out.push(`<path d="M${frei} ${Y(y + h)} L${band} ${cy} L${frei} ${Y(y)}" ${symbol}/>`);
+        const gx = f === 0 && fl === 1 ? fx + fw - Math.min(60, fw / 6) : f === 0 ? fx + fw - Math.min(60, fw / 6) : fx + Math.min(60, fw / 6);
+        if (g === "knopf" || g === "buegel") griff(fx, y, Math.min(fw, 250), h, gx, cy);
+        else griff(fx, y, fw, h, fx + fw / 2, cy);
+      }
+    } else {
+      out.push(`<rect x="${x}" y="${Y(y + h)}" width="${w}" height="${h}" fill="${farbe}" ${linie}/>`);
+      if (art === "klappe") out.push(`<path d="M${x} ${Y(y + h)} L${cx} ${Y(y)} L${x + w} ${Y(y + h)}" ${symbol}/>`);
+      const gy = art === "klappe" ? Y(y + h) + Math.min(40, h / 5) : cy;
+      if (g === "knopf" && w > 600) for (const gx of [x + w / 4, x + (3 * w) / 4]) griff(x, y, w, h, gx, gy);
+      else if (g === "buegel" && w > 900) for (const gx of [x + w / 4, x + (3 * w) / 4]) griff(x, y, w, h, gx, gy);
+      else griff(x, y, w, h, cx, gy);
     }
-    if (h > fs * 1.6 && w > fs * 6)
-      out.push(`<text x="${cx}" y="${cy + (g === "knopf" || g === "buegel" ? fs * 1.1 : fs * 0.35)}" font-size="${fs * 0.8}" text-anchor="middle" fill="${dunkel ? "#fff" : "#2f2a24"}" opacity=".8">${dez(w)} × ${dez(h)}</text>`);
+    if (h > fs * 1.6 && w > fs * 6) {
+      const name = art === "schublade" ? "" : `${art === "tuer" ? "Tür" : art === "klappe" ? "Klappe" : "offen"} `;
+      out.push(`<text x="${cx}" y="${cy + (art === "schublade" && (g === "knopf" || g === "buegel") ? fs * 1.1 : fs * 0.35)}" font-size="${fs * 0.8}" text-anchor="middle" fill="${textFarbe}" opacity=".85">${name}${dez(w)} × ${dez(h)}</text>`);
+    }
   }
+  // Wandmontage
+  if (p.sockel_typ === "haengend")
+    out.push(`<line x1="${ue - fs}" y1="${Y(H - p.deckel_staerke - 60)}" x2="${B - ue + fs}" y2="${Y(H - p.deckel_staerke - 60)}" stroke="#b5562b" stroke-width="${sw}" vector-effect="non-scaling-stroke" stroke-dasharray="${fs / 2} ${fs / 4}"/>`);
 
   // Bemaßung
   const dimH = (x1: number, x2: number, y: number, text: string, oben = false) => {
@@ -173,4 +204,34 @@ export function plattenVorschau(g: PlattenGruppe): string[] {
       .join("");
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${L} ${W}" font-family="system-ui, sans-serif" role="img" aria-label="Platte ${pl.nr}"><rect width="${L}" height="${W}" fill="#f6f2ec" stroke="#776" stroke-width="1" vector-effect="non-scaling-stroke"/>${rects}</svg>`;
   });
+}
+
+/** Kleines Symbolbild einer Struktur (Spalten, Fächer nach Art) für Vorlagen-Knöpfe. */
+export function strukturIcon(st: KommodeStruktur): string {
+  const W = 100;
+  const sockel = st.sockel.typ === "ohne" || st.sockel.typ === "haengend" ? 0 : 8;
+  const H = Math.max(28, Math.min(70, W / Math.max(0.8, st.verhaeltnis_breite_zu_hoehe)));
+  const out: string[] = [];
+  const summe = st.spalten.reduce((a, s) => a + s.breite_rel, 0) || 1;
+  let x = 0;
+  for (const sp of st.spalten) {
+    const w = (sp.breite_rel / summe) * W;
+    const hs = sp.schubladen.reduce((a, d) => a + d.hoehe_rel, 0) || 1;
+    let y = 0;
+    for (const d of sp.schubladen) {
+      const h = (d.hoehe_rel / hs) * H;
+      const fill = d.art === "offen" ? "#3b3129" : "#d9b98c";
+      out.push(`<rect x="${x + 1}" y="${y + 1}" width="${w - 2}" height="${h - 2}" fill="${fill}" stroke="#2f2a24" stroke-width="1" vector-effect="non-scaling-stroke"/>`);
+      if (d.art === "schublade") out.push(`<line x1="${x + w / 2 - 6}" y1="${y + h / 2}" x2="${x + w / 2 + 6}" y2="${y + h / 2}" stroke="#2f2a24" stroke-width="2" vector-effect="non-scaling-stroke"/>`);
+      if (d.art === "klappe") out.push(`<path d="M${x + 1} ${y + 1} L${x + w / 2} ${y + h - 1} L${x + w - 1} ${y + 1}" fill="none" stroke="#2f2a24" stroke-width="1" stroke-dasharray="3 2" vector-effect="non-scaling-stroke" opacity=".6"/>`);
+      if (d.art === "tuer") out.push(`<path d="M${x + w - 1} ${y + 1} L${x + 1} ${y + h / 2} L${x + w - 1} ${y + h - 1}" fill="none" stroke="#2f2a24" stroke-width="1" stroke-dasharray="3 2" vector-effect="non-scaling-stroke" opacity=".6"/>`);
+      y += h;
+    }
+    x += w;
+  }
+  if (sockel) {
+    if (st.sockel.typ === "fuesse") for (const fx of [6, W - 10]) out.push(`<rect x="${fx}" y="${H}" width="4" height="${sockel}" fill="#2f2a24"/>`);
+    else out.push(`<rect x="${st.sockel.typ === "kufen" ? 4 : 6}" y="${H}" width="${st.sockel.typ === "kufen" ? W - 8 : W - 12}" height="${sockel}" fill="#6d5846"/>`);
+  } else if (st.sockel.typ === "haengend") out.push(`<line x1="-4" y1="-3" x2="${W + 4}" y2="-3" stroke="#b5562b" stroke-width="2" vector-effect="non-scaling-stroke"/>`);
+  return `<svg viewBox="-6 -6 ${W + 12} ${H + sockel + 10}" role="img" aria-hidden="true">${out.join("")}</svg>`;
 }

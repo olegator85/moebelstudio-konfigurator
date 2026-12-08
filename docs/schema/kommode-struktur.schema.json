@@ -1,12 +1,12 @@
 {
   "title": "KommodeStruktur",
-  "$comment": "schema_version 1.0.0",
+  "$comment": "schema_version 1.1.0",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
     "ist_kommode": {
       "type": "boolean",
-      "description": "true, wenn das Bild eine Kommode bzw. ein Schubladenmöbel zeigt"
+      "description": "true, wenn das Bild ein Kastenmöbel zeigt: Kommode, Sideboard oder Lowboard mit Schubladen, Klappen, Türen oder offenen Fächern"
     },
     "begruendung": {
       "type": "string",
@@ -45,14 +45,25 @@
                 "hoehe_rel": {
                   "type": "number",
                   "description": "Anteil an der Fronthöhe der Spalte, Summe = 1"
+                },
+                "art": {
+                  "type": "string",
+                  "enum": [
+                    "schublade",
+                    "klappe",
+                    "tuer",
+                    "offen"
+                  ],
+                  "description": "schublade, klappe, tuer oder offen"
                 }
               },
               "required": [
-                "hoehe_rel"
+                "hoehe_rel",
+                "art"
               ],
               "additionalProperties": false
             },
-            "description": "Schubladen von oben nach unten"
+            "description": "Fächer (Schubladen, Klappen, Türen, offene Fächer) von oben nach unten"
           }
         },
         "required": [
@@ -72,7 +83,8 @@
             "fuesse",
             "sockelblende",
             "kufen",
-            "ohne"
+            "ohne",
+            "haengend"
           ]
         },
         "hoehe_rel_zur_gesamthoehe": {

@@ -87,6 +87,28 @@ try {
     pruefe(true, `[${breite}] AboAnalyzer übernimmt eingefügte Antwort`);
     await page.locator('[data-aktion="modus"][data-wert="manuell"]').click();
 
+    // Lowboard-Vorlagen: 10 Stück, Vorlage laden, Fach-Art umschalten
+    pruefe(await page.locator('#s1 [data-aktion="vorlage"]').count() === 10, `[${breite}] 10 Lowboard-Vorlagen`);
+    await page.locator('#s1 [data-aktion="vorlage"][data-id="lb-mitte-offen"]').click();
+    await page.waitForFunction(() => document.querySelector("#s4-kurz")?.textContent?.includes("Tür"));
+    const preisVorher = await page.locator(".brutto").first().innerText();
+    await page.locator('#s3 [data-aktion="fachart"][data-spalte="0"][data-fach="0"]').click();
+    await page.waitForFunction(() => document.querySelector('#s3 [data-aktion="fachart"][data-spalte="0"][data-fach="0"]')?.textContent === "offen");
+    const preisNachher = await page.locator(".brutto").first().innerText();
+    pruefe(preisVorher !== preisNachher, `[${breite}] Fach Tür → offen rechnet neu (${preisVorher} → ${preisNachher})`);
+    const ueberlauf2 = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    pruefe(ueberlauf2 <= 0, `[${breite}] Vorlagen/Fächer ohne horizontales Scrollen (${ueberlauf2}px)`);
+    if (breite === 390) {
+      await page.locator("#s1").screenshot({ path: `${OUT}/390-vorlagen.png` });
+      await page.locator("#s3").screenshot({ path: `${OUT}/390-faecher.png` });
+    }
+    await page.locator('[data-aktion="modus"][data-wert="manuell"]').click();
+    await page.locator('.manuell [data-aktion="spalten"][data-wert="2"]').click();
+    await page.locator('#s2 [data-feld="mass"][data-name="breite"]').fill("140");
+    await page.locator('#s2 [data-feld="mass"][data-name="breite"]').blur();
+    await page.locator('[data-aktion="analysieren"]').click();
+    await page.waitForFunction(() => document.querySelector("#s3-kurz")?.textContent?.startsWith("2 Sp."));
+
     // Neu laden → Stand bleibt
     await page.reload();
     await page.waitForSelector(".brutto");

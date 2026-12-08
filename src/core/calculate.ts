@@ -119,10 +119,12 @@ export function calculate(
 
   // Handarbeit
   const teileAnzahl = teile.reduce((a, t) => a + t.anzahl, 0);
-  const handMin = k.handarbeit.grundzeit_min + teileAnzahl * k.handarbeit.zeit_je_teil_min + p.schubladen_anzahl * k.handarbeit.zeit_je_schublade_min;
+  const tueren = (p.fach_art ?? []).reduce((a, art, i) => a + (art === "tuer" ? p.fach_fluegel?.[i] || 1 : art === "klappe" ? 1 : 0), 0);
   add("handarbeit", "Grundzeit", k.handarbeit.grundzeit_min / 60, "h", k.handarbeit.stundensatz_eur_h);
   add("handarbeit", `${teileAnzahl} Teile schleifen/montieren`, (teileAnzahl * k.handarbeit.zeit_je_teil_min) / 60, "h", k.handarbeit.stundensatz_eur_h);
-  add("handarbeit", `${p.schubladen_anzahl} Schubladen einbauen/einstellen`, (p.schubladen_anzahl * k.handarbeit.zeit_je_schublade_min) / 60, "h", k.handarbeit.stundensatz_eur_h);
+  if (p.schubladen_anzahl)
+    add("handarbeit", `${p.schubladen_anzahl} Schubladen einbauen/einstellen`, (p.schubladen_anzahl * k.handarbeit.zeit_je_schublade_min) / 60, "h", k.handarbeit.stundensatz_eur_h);
+  if (tueren) add("handarbeit", `${tueren} Türen/Klappen anschlagen/einstellen`, (tueren * k.handarbeit.zeit_je_tuer_min) / 60, "h", k.handarbeit.stundensatz_eur_h);
 
   // Oberfläche
   const sicht_m2 = teile.reduce((a, t) => a + (t.laenge * t.breite * t.anzahl * t.sichtseiten) / 1e6, 0);
@@ -147,7 +149,23 @@ export function calculate(
         satz = b.griffleiste_eur_m;
         break;
       case "push_to_open":
-        satz = b.push_to_open_eur;
+        satz = be.id === "B-PUSH-TUER" ? b.push_tuer_eur : b.push_to_open_eur;
+        break;
+      case "scharnier":
+        satz = b.topfband_eur;
+        break;
+      case "klappenhalter":
+        satz = b.klappenhalter_paar_eur;
+        break;
+      case "bodentraeger":
+        satz = b.bodentraeger_eur;
+        break;
+      case "aufhaengung":
+        if (be.id === "B-MONTAGESCHIENE") {
+          menge = (be.mass ?? 0) / 1000;
+          einheit = "m";
+          satz = b.montageschiene_eur_m;
+        } else satz = b.aufhaenger_paar_eur;
         break;
       case "verbinder":
         satz = be.id === "B-LAMELLO" ? b.lamello_eur : b.duebel_eur;
@@ -207,7 +225,7 @@ export function calculate(
     deckungsbeitrag_2: eur(netto - hkGesamt),
     deckungsbeitrag_2_prozent: netto > 0 ? Math.round(((netto - hkGesamt) / netto) * 1000) / 10 : 0,
     cnc_minuten: Math.round(cncMin),
-    hand_minuten: Math.round(handMin),
+    hand_minuten: Math.round(k.handarbeit.grundzeit_min + teileAnzahl * k.handarbeit.zeit_je_teil_min + p.schubladen_anzahl * k.handarbeit.zeit_je_schublade_min + tueren * k.handarbeit.zeit_je_tuer_min),
     gewicht_kg: gewicht,
     laengstes_teil_mm: laengstes,
     versandart: paket ? "paket" : "spedition",

@@ -26,6 +26,8 @@ export interface Kostensaetze {
     grundzeit_min: number;
     zeit_je_teil_min: number;
     zeit_je_schublade_min: number;
+    /** Tür/Klappe anschlagen und einstellen */
+    zeit_je_tuer_min: number;
   };
   oberflaeche_eur_m2: Record<Oberflaeche, number>;
   beschlaege: {
@@ -40,6 +42,12 @@ export interface Kostensaetze {
     fuss_eur: Record<string, number>;
     sockelwinkel_eur: number;
     kippsicherung_eur: number;
+    topfband_eur: number;
+    klappenhalter_paar_eur: number;
+    bodentraeger_eur: number;
+    aufhaenger_paar_eur: number;
+    montageschiene_eur_m: number;
+    push_tuer_eur: number;
   };
   versand: {
     verpackung_pauschal_eur: number;
@@ -110,6 +118,7 @@ export const STANDARD_KOSTENSAETZE: Kostensaetze = {
     grundzeit_min: 120,
     zeit_je_teil_min: 6,
     zeit_je_schublade_min: 25,
+    zeit_je_tuer_min: 15,
   },
   oberflaeche_eur_m2: { geoelt: 18, lackiert: 35, gebeizt: 28 },
   beschlaege: {
@@ -124,6 +133,12 @@ export const STANDARD_KOSTENSAETZE: Kostensaetze = {
     fuss_eur: { konisch: 9, gerade: 8, metall_haarnadel: 14, keine: 8 },
     sockelwinkel_eur: 0.8,
     kippsicherung_eur: 4,
+    topfband_eur: 3.5,
+    klappenhalter_paar_eur: 14,
+    bodentraeger_eur: 0.15,
+    aufhaenger_paar_eur: 9,
+    montageschiene_eur_m: 7,
+    push_tuer_eur: 6,
   },
   versand: {
     verpackung_pauschal_eur: 15,

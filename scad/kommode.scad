@@ -1,4 +1,4 @@
-// kommode.scad – PLATZHALTER (schema_version 1.0.0)
+// kommode.scad – PLATZHALTER (schema_version 1.1.0)
 // Alle Parameter des Möbelstudio-Konfigurators als Customizer-Variablen. Namen = KommodeParameter (docs/SCHNITTSTELLE.md).
 // Geometrie: vorerst nur der Korpus als Quader (+ Deckel/Sockel als Quader). Echte Teile folgen später.
 //
@@ -6,7 +6,8 @@
 //   openscad -p parameter.scad.json -P kommode -o kommode.stl kommode.scad
 //
 // Koordinaten: x = Breite (ab linker Außenkante), y = Tiefe (0 = Vorderkante Fronten), z = Höhe (ab Standfläche). Maße in mm.
-// Die Listen schublade_* sind parallel: Index i beschreibt Schublade i (Spalte für Spalte, von oben nach unten).
+// Die Listen schublade_* und fach_* sind parallel: Index i beschreibt Fach i (Spalte für Spalte, von oben nach unten).
+// fach_art[i]: "schublade", "klappe", "tuer" oder "offen"; Kastenmaße sind 0, wenn das Fach keine Schublade ist.
 // Die Werte unten sind Beispielwerte (Sideboard 160 × 80 × 45 cm) und werden durch das Parameterset überschrieben.
 
 /* [Allgemein] */
@@ -39,7 +40,7 @@ rueckwand_nut_abstand = 10;
 rueckwand_nut_tiefe = 8;
 
 /* [Sockel] */
-sockel_typ = "sockelblende"; // [fuesse, sockelblende, kufen, ohne]
+sockel_typ = "sockelblende"; // [fuesse, sockelblende, kufen, ohne, haengend]
 sockel_hoehe = 80;
 sockel_rueckversatz = 30;
 fuss_form = "keine"; // [konisch, gerade, metall_haarnadel, keine]
@@ -57,7 +58,10 @@ front_material = "Nussbaum Leimholz";
 frontfuge = 3;
 griff_art = "buegel"; // [knopf, buegel, griffleiste, griffmulde_gefraest, push_to_open]
 
-/* [Schubladen] */
+/* [Fächer] */
+faecher_anzahl = 6;
+fach_art = ["schublade", "schublade", "schublade", "schublade", "schublade", "schublade"];
+fach_fluegel = [0, 0, 0, 0, 0, 0];
 schubladen_anzahl = 6;
 schublade_spalte = [1, 1, 1, 2, 2, 2];
 schublade_front_x = [0, 0, 0, 801.5, 801.5, 801.5];
@@ -91,13 +95,14 @@ if (deckel_aufgesetzt)
   color("Tan") translate([0, 0, gesamt_hoehe - deckel_staerke]) cube([gesamt_breite, gesamt_tiefe, deckel_staerke]);
 
 // Sockel (vereinfacht als Quader)
-if (sockel_typ != "ohne" && sockel_hoehe > 0)
+if (sockel_typ != "ohne" && sockel_typ != "haengend" && sockel_hoehe > 0)
   color("SaddleBrown")
     translate([deckel_ueberstand_seite + sockel_rueckversatz, deckel_ueberstand_vorn + front_tiefe + sockel_rueckversatz, 0])
       cube([korpus_breite - 2 * sockel_rueckversatz, korpus_tiefe - 2 * sockel_rueckversatz, sockel_hoehe]);
 
 // Fronten (dünne Platzhalter, damit die Aufteilung sichtbar ist)
-for (i = [0 : schubladen_anzahl - 1])
-  color("Peru")
+// Offene Fächer bekommen keine Front.
+for (i = [0 : faecher_anzahl - 1]) if (fach_art[i] != "offen")
+  color(fach_art[i] == "schublade" ? "Peru" : "Sienna")
     translate([schublade_front_x[i], front_art == "aufliegend" ? deckel_ueberstand_vorn : deckel_ueberstand_vorn + 0.5, schublade_front_y[i]])
       cube([schublade_front_breite[i], 1, schublade_front_hoehe[i]]);

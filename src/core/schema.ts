@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 /** Version des Parametersatzes. Bei Schemaänderungen erhöhen (siehe docs/SCHNITTSTELLE.md). */
-export const SCHEMA_VERSION = "1.0.0";
+export const SCHEMA_VERSION = "1.1.0";
 
 export const HOLZARTEN = ["kiefer", "fichte", "buche", "eiche", "esche", "nussbaum", "birke_multiplex"] as const;
 export type Holzart = (typeof HOLZARTEN)[number];
@@ -17,7 +17,7 @@ export const HOLZART_NAMEN: Record<Holzart, string> = {
 
 export const OBERFLAECHEN = ["geoelt", "lackiert", "gebeizt"] as const;
 export type Oberflaeche = (typeof OBERFLAECHEN)[number];
-export const SOCKELTYPEN = ["fuesse", "sockelblende", "kufen", "ohne"] as const;
+export const SOCKELTYPEN = ["fuesse", "sockelblende", "kufen", "ohne", "haengend"] as const;
 export type SockelTyp = (typeof SOCKELTYPEN)[number];
 export const FUSSFORMEN = ["konisch", "gerade", "metall_haarnadel", "keine"] as const;
 export type Fussform = (typeof FUSSFORMEN)[number];
@@ -25,6 +25,16 @@ export const GRIFFARTEN = ["knopf", "buegel", "griffleiste", "griffmulde_gefraes
 export type GriffArt = (typeof GRIFFARTEN)[number];
 export const FRONTARTEN = ["aufliegend", "eingelegt"] as const;
 export type FrontArt = (typeof FRONTARTEN)[number];
+/** Art eines Fachs: Schublade, Klappe (nach unten öffnend), Tür (seitlich angeschlagen), offenes Fach. */
+export const FACHARTEN = ["schublade", "klappe", "tuer", "offen"] as const;
+export type FachArt = (typeof FACHARTEN)[number];
+export const FACHART_NAMEN: Record<FachArt, string> = { schublade: "Schublade", klappe: "Klappe", tuer: "Tür", offen: "offen" };
+
+/** Fach-Arten einer Spalte auf k Fächer bringen (Index für Index, Rest wie das letzte Fach). */
+export function fachArtenFuer(basis: readonly FachArt[] | undefined, k: number): FachArt[] {
+  const b = basis?.length ? basis : (["schublade"] as FachArt[]);
+  return Array.from({ length: k }, (_, j) => b[j] ?? b[b.length - 1]);
+}
 
 /**
  * Ergebnis der Bilderkennung: nur Struktur und Proportionen, keine absoluten Maße.
@@ -32,7 +42,9 @@ export type FrontArt = (typeof FRONTARTEN)[number];
  * (Summen/Bereiche prüft `pruefeStruktur`).
  */
 export const KommodeStrukturSchema = z.object({
-  ist_kommode: z.boolean().describe("true, wenn das Bild eine Kommode bzw. ein Schubladenmöbel zeigt"),
+  ist_kommode: z
+    .boolean()
+    .describe("true, wenn das Bild ein Kastenmöbel zeigt: Kommode, Sideboard oder Lowboard mit Schubladen, Klappen, Türen oder offenen Fächern"),
   begruendung: z.string().describe("Kurze Begründung auf Deutsch"),
   konfidenz: z.number().describe("Sicherheit der Erkennung zwischen 0 und 1"),
   ansicht: z.enum(["frontal", "schraeg", "seitlich"]),
@@ -42,8 +54,13 @@ export const KommodeStrukturSchema = z.object({
       z.object({
         breite_rel: z.number().describe("Anteil an der Korpusbreite, Summe aller Spalten = 1"),
         schubladen: z
-          .array(z.object({ hoehe_rel: z.number().describe("Anteil an der Fronthöhe der Spalte, Summe = 1") }))
-          .describe("Schubladen von oben nach unten"),
+          .array(
+            z.object({
+              hoehe_rel: z.number().describe("Anteil an der Fronthöhe der Spalte, Summe = 1"),
+              art: z.enum(FACHARTEN).describe("schublade, klappe, tuer oder offen"),
+            }),
+          )
+          .describe("Fächer (Schubladen, Klappen, Türen, offene Fächer) von oben nach unten"),
       }),
     )
     .describe("Spalten von links nach rechts"),
@@ -78,6 +95,8 @@ export const EingabeSchema = z.object({
     .object({
       spalten: z.number().int().optional(),
       schubladen_je_spalte: z.array(z.number().int()).optional(),
+      /** Fach-Arten je Spalte (von oben nach unten); gilt, wenn die Länge zur Fachzahl passt. */
+      fach_arten: z.array(z.array(z.enum(FACHARTEN))).optional(),
       sockel_typ: z.enum(SOCKELTYPEN).optional(),
       griff_art: z.enum(GRIFFARTEN).optional(),
     })
@@ -146,7 +165,12 @@ export const KommodeParameterSchema = z.object({
   front_material: z.string(),
   frontfuge: mm,
   griff_art: z.enum(GRIFFARTEN),
-  // Schubladen (parallele Listen)
+  // Fächer (parallele Listen schublade_*, Index i = Fach i; Kastenmaße 0 bei Nicht-Schubladen)
+  faecher_anzahl: z.number().int(),
+  fach_art: z.array(z.enum(FACHARTEN)),
+  /** Türflügel je Fach (1 oder 2 bei Türen, sonst 0) */
+  fach_fluegel: z.array(z.number().int()),
+  /** Anzahl echter Schubladen */
   schubladen_anzahl: z.number().int(),
   schublade_spalte: z.array(z.number().int()),
   schublade_front_x: mmListe,
@@ -219,6 +243,10 @@ export type BeschlagArt =
   | "schraube"
   | "fuss"
   | "kippsicherung"
+  | "scharnier"
+  | "klappenhalter"
+  | "bodentraeger"
+  | "aufhaengung"
   | "sonstiges";
 
 export interface Beschlag {
@@ -246,14 +274,25 @@ export function pruefeStruktur(s: KommodeStruktur): string[] {
   const summe = s.spalten.reduce((a, sp) => a + sp.breite_rel, 0);
   if (Math.abs(summe - 1) > 0.05) fehler.push(`Spaltenbreiten ergeben ${summe.toFixed(2)} statt 1.`);
   s.spalten.forEach((sp, i) => {
-    if (sp.schubladen.length < 1) fehler.push(`Spalte ${i + 1} hat keine Schubladen.`);
+    if (sp.schubladen.length < 1) fehler.push(`Spalte ${i + 1} hat keine Fächer.`);
     const sh = sp.schubladen.reduce((a, d) => a + d.hoehe_rel, 0);
-    if (Math.abs(sh - 1) > 0.05) fehler.push(`Spalte ${i + 1}: Schubladenhöhen ergeben ${sh.toFixed(2)} statt 1.`);
-    if (sp.schubladen.some((d) => !(d.hoehe_rel > 0))) fehler.push(`Spalte ${i + 1}: Schubladenhöhe ≤ 0.`);
+    if (Math.abs(sh - 1) > 0.05) fehler.push(`Spalte ${i + 1}: Fachhöhen ergeben ${sh.toFixed(2)} statt 1.`);
+    if (sp.schubladen.some((d) => !(d.hoehe_rel > 0))) fehler.push(`Spalte ${i + 1}: Fachhöhe ≤ 0.`);
   });
   if (s.konfidenz < 0 || s.konfidenz > 1) fehler.push("Konfidenz liegt nicht zwischen 0 und 1.");
   if (!(s.verhaeltnis_breite_zu_hoehe > 0)) fehler.push("Verhältnis Breite/Höhe ungültig.");
   return fehler;
+}
+
+/** Ältere Strukturen (Schema 1.0) kennen kein `art` je Fach: als Schublade ergänzen. Ändert das Objekt. */
+export function ergaenzeFachArten(json: unknown): unknown {
+  const sp = (json as { spalten?: unknown })?.spalten;
+  if (Array.isArray(sp))
+    for (const s of sp) {
+      const f = (s as { schubladen?: unknown })?.schubladen;
+      if (Array.isArray(f)) for (const d of f) if (d && typeof d === "object" && !("art" in d)) (d as Record<string, unknown>).art = "schublade";
+    }
+  return json;
 }
 
 /** Normalisiert Anteile (Summe 1), ersetzt ungültige Werte durch Gleichverteilung. */

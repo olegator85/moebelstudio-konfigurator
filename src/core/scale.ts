@@ -1,6 +1,9 @@
 import { korpusMaterial, mitStandard, type Regeln } from "./regeln";
 import {
+  FACHART_NAMEN,
+  fachArtenFuer,
   normiere,
+  type FachArt,
   SCHEMA_VERSION,
   type Eingabe,
   type Fussform,
@@ -13,6 +16,7 @@ import {
 interface SpaltenEntwurf {
   breite_rel: number;
   hoehen_rel: number[];
+  arten: FachArt[];
 }
 
 const r1 = (v: number) => Math.round(v * 10) / 10;
@@ -51,6 +55,7 @@ export function scale(struktur: KommodeStruktur, eingabe: Eingabe, regelnTeil?: 
     (s) => ({
       breite_rel: s.breite_rel,
       hoehen_rel: s.schubladen.length ? s.schubladen.map((d) => d.hoehe_rel) : [1, 1, 1, 1],
+      arten: s.schubladen.length ? s.schubladen.map((d) => d.art ?? "schublade") : fachArtenFuer([], 4),
     }),
   );
   if (aend.spalten && aend.spalten !== spalten.length) {
@@ -59,6 +64,7 @@ export function scale(struktur: KommodeStruktur, eingabe: Eingabe, regelnTeil?: 
     spalten = Array.from({ length: n }, (_, i) => ({
       breite_rel: 1 / n,
       hoehen_rel: [...(vorlage[i] ?? vorlage[vorlage.length - 1]).hoehen_rel],
+      arten: [...(vorlage[i] ?? vorlage[vorlage.length - 1]).arten],
     }));
     log("Nutzeränderung", `Spaltenzahl ${vorlage.length} → ${n}`, "Vom Nutzer geändert; Spalten gleich breit.");
   }
@@ -70,18 +76,34 @@ export function scale(struktur: KommodeStruktur, eingabe: Eingabe, regelnTeil?: 
     aend.schubladen_je_spalte.forEach((k, i) => {
       const sp = spalten[i];
       if (sp && k > 0 && k !== sp.hoehen_rel.length) {
-        log("Nutzeränderung", `Spalte ${i + 1}: ${sp.hoehen_rel.length} → ${k} Schubladen`, "Vom Nutzer geändert; gleiche Höhen.");
+        log("Nutzeränderung", `Spalte ${i + 1}: ${sp.hoehen_rel.length} → ${k} Fächer`, "Vom Nutzer geändert; gleiche Höhen.");
         sp.hoehen_rel = Array(k).fill(1);
+        sp.arten = fachArtenFuer(sp.arten, k);
       }
     });
   }
+  if (aend.fach_arten) {
+    aend.fach_arten.forEach((arten, i) => {
+      const sp = spalten[i];
+      if (sp && arten.length === sp.hoehen_rel.length && arten.some((a, j) => a !== sp.arten[j])) {
+        log("Nutzeränderung", `Spalte ${i + 1}: Fächer ${arten.map((a) => FACHART_NAMEN[a]).join(" / ")}`, "Vom Nutzer geändert.");
+        sp.arten = [...arten];
+      }
+    });
+  }
+  const hatSchubladen = (sp: SpaltenEntwurf) => sp.arten.includes("schublade");
 
   // 3. Sockel
   const sockelTyp: SockelTyp = aend.sockel_typ ?? struktur.sockel.typ;
   if (aend.sockel_typ && aend.sockel_typ !== struktur.sockel.typ)
     log("Nutzeränderung", `Sockel ${struktur.sockel.typ} → ${aend.sockel_typ}`, "Vom Nutzer geändert.");
   let sockelH = 0;
-  if (sockelTyp !== "ohne") {
+  if (sockelTyp === "haengend") {
+    log("Hängende Montage", "ohne Sockel/Füße", "Wandmontage mit Schrankaufhängern und Montageschiene.");
+    if (H > regeln.haengend_max_hoehe || B > regeln.haengend_max_breite)
+      hinweise.push(`Hängend über ${regeln.haengend_max_hoehe} mm Höhe bzw. ${regeln.haengend_max_breite} mm Breite: Wandaufbau und Tragkraft der Aufhänger prüfen.`);
+    hinweise.push("Hängende Montage nur an tragfähiger Wand (Beton, Vollziegel); Montageschiene über die ganze Breite.");
+  } else if (sockelTyp !== "ohne") {
     let rel = struktur.sockel.typ === "ohne" || !(struktur.sockel.hoehe_rel_zur_gesamthoehe > 0) ? 0 : struktur.sockel.hoehe_rel_zur_gesamthoehe;
     if (rel <= 0) {
       rel = regeln.sockel_standard_rel;
@@ -133,7 +155,7 @@ export function scale(struktur: KommodeStruktur, eingabe: Eingabe, regelnTeil?: 
   };
   let breiten = breitenBerechnen();
   for (;;) {
-    const zuBreit = breiten.findIndex((w) => w - 2 * regeln.fuehrung_luft_seite > regeln.max_schubkasten_breite);
+    const zuBreit = breiten.findIndex((w, i) => hatSchubladen(spalten[i]) && w - 2 * regeln.fuehrung_luft_seite > regeln.max_schubkasten_breite);
     if (zuBreit < 0) break;
     if (spalten.length >= regeln.max_spalten) {
       hinweise.push(
@@ -142,7 +164,7 @@ export function scale(struktur: KommodeStruktur, eingabe: Eingabe, regelnTeil?: 
       break;
     }
     const sp = spalten[zuBreit];
-    spalten.splice(zuBreit, 1, { ...sp, breite_rel: sp.breite_rel / 2 }, { breite_rel: sp.breite_rel / 2, hoehen_rel: [...sp.hoehen_rel] });
+    spalten.splice(zuBreit, 1, { ...sp, breite_rel: sp.breite_rel / 2 }, { breite_rel: sp.breite_rel / 2, hoehen_rel: [...sp.hoehen_rel], arten: [...sp.arten] });
     log(
       "Mittelwand automatisch",
       `Spalte ${zuBreit + 1} geteilt → ${spalten.length} Spalten`,
@@ -168,6 +190,8 @@ export function scale(struktur: KommodeStruktur, eingabe: Eingabe, regelnTeil?: 
 
   // 7. Fronten je Spalte
   const out = {
+    art: [] as FachArt[],
+    fluegel: [] as number[],
     spalte: [] as number[],
     fx: [] as number[],
     fy: [] as number[],
@@ -211,6 +235,10 @@ export function scale(struktur: KommodeStruktur, eingabe: Eingabe, regelnTeil?: 
     const zone = zoneOben - zoneUnten;
 
     let rel = normiere(sp.hoehen_rel);
+    let arten = [...sp.arten];
+    const minH = (a: FachArt) => (a === "schublade" ? regeln.front_min_hoehe : regeln.fach_min_hoehe);
+    const maxH = (a: FachArt) =>
+      a === "schublade" ? regeln.front_max_hoehe : a === "klappe" ? regeln.klappe_max_hoehe : Infinity;
     let hoehen: number[] = [];
     let rest = 0;
     for (let iter = 0; iter < 50; iter++) {
@@ -219,8 +247,8 @@ export function scale(struktur: KommodeStruktur, eingabe: Eingabe, regelnTeil?: 
       const roh = rel.map((r) => r * summe);
       rest = Math.round((summe - hoehen.reduce((a, b) => a + b, 0)) * 10) / 10;
       hoehen[hoehen.length - 1] = r1(hoehen[hoehen.length - 1] + rest);
-      const zuKlein = hoehen.findIndex((h) => h < regeln.front_min_hoehe);
-      const zuGross = hoehen.findIndex((h) => h > regeln.front_max_hoehe);
+      const zuKlein = hoehen.findIndex((h, j) => h < minH(arten[j]));
+      const zuGross = hoehen.findIndex((h, j) => h > maxH(arten[j]));
       if (zuKlein >= 0 && rel.length > 1) {
         // mit dem kleineren Nachbarn zusammenlegen
         const j = zuKlein;
@@ -229,16 +257,18 @@ export function scale(struktur: KommodeStruktur, eingabe: Eingabe, regelnTeil?: 
         const a = Math.min(j, nachbar);
         const neu = [...rel];
         neu.splice(a, 2, rel[a] + rel[a + 1]);
+        const art = rel[a] >= rel[a + 1] ? arten[a] : arten[a + 1];
         log(
           "Front-Mindesthöhe",
-          `Spalte ${i + 1}: Schubladen ${a + 1}+${a + 2} zusammengelegt (${rel.length} → ${neu.length})`,
-          `Front ${Math.round(roh[j])} mm < ${regeln.front_min_hoehe} mm.`,
+          `Spalte ${i + 1}: Fächer ${a + 1}+${a + 2} zusammengelegt (${rel.length} → ${neu.length})`,
+          `Front ${Math.round(roh[j])} mm < ${minH(arten[j])} mm.`,
         );
         rel = neu;
+        arten.splice(a, 2, art);
         continue;
       }
       if (zuKlein >= 0) {
-        hinweise.push(`Spalte ${i + 1}: Fronthöhe ${hoehen[zuKlein]} mm unter Mindesthöhe – Kommode ist zu niedrig.`);
+        hinweise.push(`Spalte ${i + 1}: Fronthöhe ${hoehen[zuKlein]} mm unter Mindesthöhe – Möbel ist zu niedrig.`);
       }
       if (zuGross >= 0) {
         const j = zuGross;
@@ -246,15 +276,16 @@ export function scale(struktur: KommodeStruktur, eingabe: Eingabe, regelnTeil?: 
         neu.splice(j, 1, rel[j] / 2, rel[j] / 2);
         log(
           "Front-Höchsthöhe",
-          `Spalte ${i + 1}: Schublade ${j + 1} geteilt (${rel.length} → ${neu.length})`,
-          `Front ${Math.round(roh[j])} mm > ${regeln.front_max_hoehe} mm.`,
+          `Spalte ${i + 1}: ${FACHART_NAMEN[arten[j]]} ${j + 1} geteilt (${rel.length} → ${neu.length})`,
+          `Front ${Math.round(roh[j])} mm > ${maxH(arten[j])} mm.`,
         );
         rel = neu;
+        arten.splice(j, 1, arten[j], arten[j]);
         continue;
       }
       break;
     }
-    if (rest !== 0) log("Raster", `Spalte ${i + 1}: ${rest} mm Rundungsdifferenz in unterste Schublade`, "Fronthöhen auf ganze mm.");
+    if (rest !== 0) log("Raster", `Spalte ${i + 1}: ${rest} mm Rundungsdifferenz ins unterste Fach`, "Fronthöhen auf ganze mm.");
 
     // Fronten von oben nach unten
     let oben = frontArt === "aufliegend" ? zoneOben : zoneOben - fuge;
@@ -262,6 +293,21 @@ export function scale(struktur: KommodeStruktur, eingabe: Eingabe, regelnTeil?: 
       const fy = r1(oben - h);
       const frontOben = oben;
       oben = fy - fuge;
+      const art = arten[j];
+      out.art.push(art);
+      out.fluegel.push(art === "tuer" ? (fb >= regeln.tuer_zweifluegelig_ab ? 2 : 1) : 0);
+      if (art !== "schublade") {
+        out.spalte.push(i + 1);
+        out.fx.push(r1(fx));
+        out.fy.push(fy);
+        out.fb.push(r1(fb));
+        out.fh.push(h);
+        out.kb.push(0);
+        out.kh.push(0);
+        out.kt.push(0);
+        out.ky.push(0);
+        return;
+      }
       // Schubkasten
       const kastenY = Math.max(fy + regeln.kasten_abstand_unten, innenUnten + 5);
       const obenMax = Math.min(frontOben - 10, innenOben - 5);
@@ -287,7 +333,11 @@ export function scale(struktur: KommodeStruktur, eingabe: Eingabe, regelnTeil?: 
   );
 
   // 8. Sicherheit, Hinweise
-  const kippsicherung = H > regeln.kippsicherung_ab_hoehe;
+  const kippsicherung = H > regeln.kippsicherung_ab_hoehe && sockelTyp !== "haengend";
+  if (out.art.some((a) => a === "tuer"))
+    log("Türen", `zweiflügelig ab ${regeln.tuer_zweifluegelig_ab} mm Frontbreite`, "Standardregel.");
+  if (out.art.some((a) => a !== "schublade"))
+    hinweise.push("Hinter Klappen, Türen und offenen Fächern: Kabeldurchlass in der Rückwand vorgesehen (z. B. für TV/Receiver).");
   if (kippsicherung) hinweise.push("Höhe über 900 mm: Wandbefestigung (Kippsicherung) beilegen und montieren.");
   if (sockelTyp === "fuesse" && fussForm === "metall_haarnadel" && sockelH < 100)
     hinweise.push("Haarnadelfüße sind meist ab 100 mm Höhe erhältlich.");
@@ -335,7 +385,10 @@ export function scale(struktur: KommodeStruktur, eingabe: Eingabe, regelnTeil?: 
     front_material: material,
     frontfuge: fuge,
     griff_art: griffArt,
-    schubladen_anzahl: out.spalte.length,
+    faecher_anzahl: out.spalte.length,
+    fach_art: out.art,
+    fach_fluegel: out.fluegel,
+    schubladen_anzahl: out.art.filter((a) => a === "schublade").length,
     schublade_spalte: out.spalte,
     schublade_front_x: out.fx,
     schublade_front_y: out.fy,

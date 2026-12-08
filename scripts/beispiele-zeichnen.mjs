@@ -11,7 +11,7 @@ const basis = {
   oberflaeche: "geoelt",
   nicht_abbildbar: [],
 };
-const sp = (breite_rel, ...h) => ({ breite_rel, schubladen: h.map((hoehe_rel) => ({ hoehe_rel })) });
+const sp = (breite_rel, ...h) => ({ breite_rel, schubladen: h.map((hoehe_rel) => ({ hoehe_rel, art: "schublade" })) });
 
 const beispiele = [
   {

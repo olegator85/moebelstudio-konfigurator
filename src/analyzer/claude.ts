@@ -1,4 +1,4 @@
-import { KommodeStrukturSchema, normiere, pruefeStruktur, type KommodeStruktur } from "../core/schema";
+import { ergaenzeFachArten, KommodeStrukturSchema, normiere, pruefeStruktur, type KommodeStruktur } from "../core/schema";
 import { SYSTEM_PROMPT, USER_TEXT } from "./prompt";
 import type { AnalyseErgebnis, BildDaten, StructureAnalyzer } from "./types";
 
@@ -77,14 +77,14 @@ export function pruefeAntwort(roh: string, quelle: string): AnalyseErgebnis {
   } catch {
     return { ok: false, fehler: "Die Antwort ist kein gültiges JSON.", roh };
   }
-  const geprueft = KommodeStrukturSchema.safeParse(json);
+  const geprueft = KommodeStrukturSchema.safeParse(ergaenzeFachArten(json));
   if (!geprueft.success) {
     const fehler = geprueft.error.issues.slice(0, 3).map((i) => `${i.path.join(".")}: ${i.message}`).join("; ");
     return { ok: false, fehler: `Die Antwort passt nicht zum Schema (${fehler}).`, roh };
   }
   const s: KommodeStruktur = geprueft.data;
   if (!s.ist_kommode) {
-    return { ok: false, abbruch: "keine_kommode", fehler: `Das sieht nicht nach einer Kommode aus: ${s.begruendung}`, roh };
+    return { ok: false, abbruch: "keine_kommode", fehler: `Das sieht nicht nach einer Kommode, einem Sideboard oder Lowboard aus: ${s.begruendung}`, roh };
   }
   const warnungen = pruefeStruktur(s);
   // Summen normieren, damit die Skalierung sauber rechnet
@@ -94,7 +94,8 @@ export function pruefeAntwort(roh: string, quelle: string): AnalyseErgebnis {
     konfidenz: Math.min(1, Math.max(0, s.konfidenz)),
     spalten: s.spalten.slice(0, 3).map((sp, i) => {
       const h = normiere(sp.schubladen.map((d) => d.hoehe_rel));
-      return { breite_rel: breiten[i], schubladen: (sp.schubladen.length ? h : [1]).map((hoehe_rel) => ({ hoehe_rel })) };
+      const faecher = sp.schubladen.length ? sp.schubladen.map((d, j) => ({ hoehe_rel: h[j], art: d.art })) : [{ hoehe_rel: 1, art: "schublade" as const }];
+      return { breite_rel: breiten[i], schubladen: faecher };
     }),
   };
   if (warnungen.length) warnungen.push("Anteile wurden automatisch auf Summe 1 normiert.");

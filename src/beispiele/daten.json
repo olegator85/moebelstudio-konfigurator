@@ -29,16 +29,20 @@
           "breite_rel": 1,
           "schubladen": [
             {
-              "hoehe_rel": 0.22
+              "hoehe_rel": 0.22,
+              "art": "schublade"
             },
             {
-              "hoehe_rel": 0.24
+              "hoehe_rel": 0.24,
+              "art": "schublade"
             },
             {
-              "hoehe_rel": 0.26
+              "hoehe_rel": 0.26,
+              "art": "schublade"
             },
             {
-              "hoehe_rel": 0.28
+              "hoehe_rel": 0.28,
+              "art": "schublade"
             }
           ]
         }
@@ -85,13 +89,16 @@
           "breite_rel": 0.5,
           "schubladen": [
             {
-              "hoehe_rel": 0.3333333333333333
+              "hoehe_rel": 0.3333333333333333,
+              "art": "schublade"
             },
             {
-              "hoehe_rel": 0.3333333333333333
+              "hoehe_rel": 0.3333333333333333,
+              "art": "schublade"
             },
             {
-              "hoehe_rel": 0.3333333333333333
+              "hoehe_rel": 0.3333333333333333,
+              "art": "schublade"
             }
           ]
         },
@@ -99,13 +106,16 @@
           "breite_rel": 0.5,
           "schubladen": [
             {
-              "hoehe_rel": 0.3333333333333333
+              "hoehe_rel": 0.3333333333333333,
+              "art": "schublade"
             },
             {
-              "hoehe_rel": 0.3333333333333333
+              "hoehe_rel": 0.3333333333333333,
+              "art": "schublade"
             },
             {
-              "hoehe_rel": 0.3333333333333333
+              "hoehe_rel": 0.3333333333333333,
+              "art": "schublade"
             }
           ]
         }
@@ -152,10 +162,12 @@
           "breite_rel": 0.5,
           "schubladen": [
             {
-              "hoehe_rel": 0.5
+              "hoehe_rel": 0.5,
+              "art": "schublade"
             },
             {
-              "hoehe_rel": 0.5
+              "hoehe_rel": 0.5,
+              "art": "schublade"
             }
           ]
         },
@@ -163,10 +175,12 @@
           "breite_rel": 0.5,
           "schubladen": [
             {
-              "hoehe_rel": 0.5
+              "hoehe_rel": 0.5,
+              "art": "schublade"
             },
             {
-              "hoehe_rel": 0.5
+              "hoehe_rel": 0.5,
+              "art": "schublade"
             }
           ]
         }
@@ -213,10 +227,12 @@
           "breite_rel": 0.3,
           "schubladen": [
             {
-              "hoehe_rel": 0.5
+              "hoehe_rel": 0.5,
+              "art": "schublade"
             },
             {
-              "hoehe_rel": 0.5
+              "hoehe_rel": 0.5,
+              "art": "schublade"
             }
           ]
         },
@@ -224,7 +240,8 @@
           "breite_rel": 0.4,
           "schubladen": [
             {
-              "hoehe_rel": 1
+              "hoehe_rel": 1,
+              "art": "schublade"
             }
           ]
         },
@@ -232,10 +249,12 @@
           "breite_rel": 0.3,
           "schubladen": [
             {
-              "hoehe_rel": 0.5
+              "hoehe_rel": 0.5,
+              "art": "schublade"
             },
             {
-              "hoehe_rel": 0.5
+              "hoehe_rel": 0.5,
+              "art": "schublade"
             }
           ]
         }
@@ -284,22 +303,28 @@
           "breite_rel": 1,
           "schubladen": [
             {
-              "hoehe_rel": 0.14
+              "hoehe_rel": 0.14,
+              "art": "schublade"
             },
             {
-              "hoehe_rel": 0.15
+              "hoehe_rel": 0.15,
+              "art": "schublade"
             },
             {
-              "hoehe_rel": 0.16
+              "hoehe_rel": 0.16,
+              "art": "schublade"
             },
             {
-              "hoehe_rel": 0.17
+              "hoehe_rel": 0.17,
+              "art": "schublade"
             },
             {
-              "hoehe_rel": 0.18
+              "hoehe_rel": 0.18,
+              "art": "schublade"
             },
             {
-              "hoehe_rel": 0.2
+              "hoehe_rel": 0.2,
+              "art": "schublade"
             }
           ]
         }

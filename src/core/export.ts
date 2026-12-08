@@ -30,11 +30,11 @@ export function teilelisteCsv(z: Zerlegung): string {
 }
 
 /** Parameter ohne Protokoll/Hinweise – das, was OpenSCAD braucht. */
-export function scadParameter(p: KommodeParameter): Record<string, string | number | boolean | number[]> {
-  const out: Record<string, string | number | boolean | number[]> = {};
+export function scadParameter(p: KommodeParameter): Record<string, string | number | boolean | number[] | string[]> {
+  const out: Record<string, string | number | boolean | number[] | string[]> = {};
   for (const [k, v] of Object.entries(p)) {
     if (k === "regelprotokoll" || k === "hinweise") continue;
-    out[k] = v as string | number | boolean | number[];
+    out[k] = v as string | number | boolean | number[] | string[];
   }
   return out;
 }
@@ -46,7 +46,7 @@ export function scadParameter(p: KommodeParameter): Record<string, string | numb
 export function openscadParameterSet(p: KommodeParameter, setName = "kommode") {
   const werte: Record<string, string> = {};
   for (const [k, v] of Object.entries(scadParameter(p))) {
-    werte[k] = Array.isArray(v) ? `[${v.join(", ")}]` : String(v);
+    werte[k] = Array.isArray(v) ? `[${(v as (string | number)[]).map((x) => (typeof x === "string" ? JSON.stringify(x) : x)).join(", ")}]` : String(v);
   }
   return { parameterSets: { [setName]: werte }, fileFormatVersion: "1" };
 }

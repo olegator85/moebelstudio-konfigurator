@@ -197,3 +197,21 @@ details.unter > summary { min-height: 44px; display: flex; align-items: center; 
 .abo .knopf { margin-top: 6px; }
 .abo textarea { width: 100%; margin-top: 8px; min-height: 96px; padding: 8px; border: 1px solid var(--linie); border-radius: 10px; font: .8rem ui-monospace, monospace; }
 a.knopf { color: inherit; text-decoration: none; display: inline-flex; align-items: center; }
+
+/* Lowboard-Vorlagen */
+.vorlagen { display: grid; grid-template-columns: 1fr; gap: 8px; }
+.vorlage { display: flex; align-items: center; gap: 10px; text-align: left; border: 2px solid var(--linie); border-radius: 10px; background: #fff; padding: 8px; min-height: 44px; color: var(--tinte); }
+.vorlage.aktiv { border-color: var(--holz); }
+.vorlage svg { flex: 0 0 84px; width: 84px; height: 56px; }
+.vorlage span { display: flex; flex-direction: column; gap: 2px; font-size: .9rem; }
+.vorlage small { color: var(--grau); font-size: .76rem; line-height: 1.3; }
+@media (min-width: 700px) { .vorlagen { grid-template-columns: 1fr 1fr; } }
+
+/* Fächer je Spalte */
+.spaltenblock { border-bottom: 1px solid var(--linie); padding-bottom: 6px; }
+.spaltenblock:last-child { border-bottom: 0; }
+.faecher { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.fach { min-height: 44px; min-width: 76px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--linie); background: #fff; font-size: .85rem; font-weight: 600; color: var(--tinte); }
+.fach-klappe { background: #f3e7d6; }
+.fach-tuer { background: #e9dcc8; }
+.fach-offen { background: #3b3129; color: #fff; border-color: #3b3129; }

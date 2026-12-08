@@ -1,10 +1,12 @@
-import type { FrontArt, Fussform, GriffArt, KommodeStruktur, Oberflaeche, SockelTyp } from "../core/schema";
+import { fachArtenFuer, type FachArt, type FrontArt, Fussform, GriffArt, KommodeStruktur, Oberflaeche, SockelTyp } from "../core/schema";
 import type { AnalyseErgebnis, StructureAnalyzer } from "./types";
 
 /** Formularwerte für die manuelle Strukturangabe. */
 export interface ManuelleEingabe {
   spalten: number;
   schubladen_je_spalte: number[];
+  /** Fach-Arten je Spalte von oben nach unten (fehlend → Schublade) */
+  fach_arten?: FachArt[][];
   sockel_typ: SockelTyp;
   /** Sockelhöhe als Anteil der Gesamthöhe */
   sockel_rel: number;
@@ -41,7 +43,8 @@ export function manuellZuStruktur(m: ManuelleEingabe): KommodeStruktur {
     verhaeltnis_breite_zu_hoehe: 1,
     spalten: Array.from({ length: n }, (_, i) => {
       const k = Math.max(1, Math.round(m.schubladen_je_spalte[i] ?? m.schubladen_je_spalte[0] ?? 3));
-      return { breite_rel: 1 / n, schubladen: Array.from({ length: k }, () => ({ hoehe_rel: 1 / k })) };
+      const arten = fachArtenFuer(m.fach_arten?.[i], k);
+      return { breite_rel: 1 / n, schubladen: arten.map((art) => ({ hoehe_rel: 1 / k, art })) };
     }),
     sockel: {
       typ: m.sockel_typ,
@@ -61,6 +64,7 @@ export function strukturZuManuell(s: KommodeStruktur): ManuelleEingabe {
   return {
     spalten: s.spalten.length,
     schubladen_je_spalte: s.spalten.map((sp) => sp.schubladen.length),
+    fach_arten: s.spalten.map((sp) => sp.schubladen.map((d) => d.art ?? "schublade")),
     sockel_typ: s.sockel.typ,
     sockel_rel: s.sockel.hoehe_rel_zur_gesamthoehe,
     fussform: s.sockel.fussform,

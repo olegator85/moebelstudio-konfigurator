@@ -31,6 +31,15 @@ export interface Regeln {
   frontfuge_breit: number;
   front_min_hoehe: number;
   front_max_hoehe: number;
+  /** Mindesthöhe für Klappen, Türen und offene Fächer */
+  fach_min_hoehe: number;
+  /** Klappen höher als dieses Maß werden geteilt (Klappenhalter-Grenze) */
+  klappe_max_hoehe: number;
+  /** Türen ab dieser Frontbreite zweiflügelig */
+  tuer_zweifluegelig_ab: number;
+  /** Hängende Montage: Höchstmaße (darüber Hinweis) */
+  haengend_max_hoehe: number;
+  haengend_max_breite: number;
   fuehrung_luft_seite: number;
   fuehrung_laengen: number[];
   fuehrung_abstand_hinten: number;
@@ -70,8 +79,8 @@ const massiv = (korpus: number, rueckwandMaterial: string): MaterialStaerken => 
 
 export const STANDARD_REGELN: Regeln = {
   min_breite: 400,
-  max_breite: 2000,
-  min_hoehe: 400,
+  max_breite: 2400,
+  min_hoehe: 250,
   max_hoehe: 1300,
   min_tiefe: 300,
   max_tiefe: 600,
@@ -81,6 +90,11 @@ export const STANDARD_REGELN: Regeln = {
   frontfuge_breit: 5,
   front_min_hoehe: 90,
   front_max_hoehe: 350,
+  fach_min_hoehe: 120,
+  klappe_max_hoehe: 500,
+  tuer_zweifluegelig_ab: 600,
+  haengend_max_hoehe: 700,
+  haengend_max_breite: 2000,
   fuehrung_luft_seite: 13,
   fuehrung_laengen: [250, 300, 350, 400, 450, 500, 550],
   fuehrung_abstand_hinten: 10,

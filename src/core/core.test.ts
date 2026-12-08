@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { LOWBOARD_VORLAGEN } from "../beispiele/lowboards";
 import {
   calculate,
   decompose,
@@ -10,17 +11,19 @@ import {
   scale,
   STANDARD_REGELN,
   teilelisteCsv,
+  type FachArt,
   type KommodeStruktur,
 } from "./index";
+import { ergaenzeFachArten } from "./schema";
 
-function struktur(spalten: number[][], extra: Partial<KommodeStruktur> = {}): KommodeStruktur {
+function struktur(spalten: number[][], extra: Partial<KommodeStruktur> = {}, arten?: FachArt[][]): KommodeStruktur {
   return {
     ist_kommode: true,
     begruendung: "Test",
     konfidenz: 0.9,
     ansicht: "frontal",
     verhaeltnis_breite_zu_hoehe: 1,
-    spalten: spalten.map((h) => ({ breite_rel: 1 / spalten.length, schubladen: h.map((x) => ({ hoehe_rel: x })) })),
+    spalten: spalten.map((h, i) => ({ breite_rel: 1 / spalten.length, schubladen: h.map((x, j) => ({ hoehe_rel: x, art: arten?.[i]?.[j] ?? "schublade" })) })),
     sockel: { typ: "fuesse", hoehe_rel_zur_gesamthoehe: 0.12, fussform: "konisch" },
     deckel: { ueberstand: false, staerke_optik: "normal" },
     fronten: { art: "aufliegend", fugenbild: "schmal" },
@@ -39,7 +42,15 @@ function pruefeInvarianten(p: ReturnType<typeof scale>) {
   expect(KommodeParameterSchema.safeParse(p).success).toBe(true);
   expect(p.gesamt_hoehe).toBe(p.sockel_hoehe + p.korpus_hoehe);
   expect(summe(p.spalten_lichte_breiten) + p.mittelwand_anzahl * p.korpus_staerke).toBeCloseTo(p.lichte_breite, 5);
-  for (let i = 0; i < p.schubladen_anzahl; i++) {
+  expect(p.fach_art).toHaveLength(p.faecher_anzahl);
+  expect(p.schublade_front_hoehe).toHaveLength(p.faecher_anzahl);
+  expect(p.fach_art.filter((a) => a === "schublade")).toHaveLength(p.schubladen_anzahl);
+  for (let i = 0; i < p.faecher_anzahl; i++) {
+    if (p.fach_art[i] !== "schublade") {
+      expect(p.schublade_front_hoehe[i]).toBeGreaterThanOrEqual(STANDARD_REGELN.fach_min_hoehe);
+      expect(p.schublade_kasten_hoehe[i]).toBe(0);
+      continue;
+    }
     expect(p.schublade_front_hoehe[i]).toBeGreaterThanOrEqual(STANDARD_REGELN.front_min_hoehe);
     expect(p.schublade_front_hoehe[i]).toBeLessThanOrEqual(STANDARD_REGELN.front_max_hoehe);
     expect(p.schublade_kasten_hoehe[i]).toBeGreaterThanOrEqual(STANDARD_REGELN.kasten_min_hoehe);
@@ -174,8 +185,8 @@ describe("Referenzkommode 3: 120 × 75 × 40 cm, Haarnadelfüße, 2 × 2", () =>
 
 describe("Konstruktionsregeln", () => {
   it("begrenzt Gesamtmaße und protokolliert", () => {
-    const p = scale(struktur([[1, 1, 1]]), { breite: 2500, hoehe: 300, tiefe: 700, holzart: "kiefer" });
-    expect([p.gesamt_breite, p.gesamt_hoehe, p.gesamt_tiefe]).toEqual([2000, 400, 600]);
+    const p = scale(struktur([[1, 1, 1]]), { breite: 2600, hoehe: 200, tiefe: 700, holzart: "kiefer" });
+    expect([p.gesamt_breite, p.gesamt_hoehe, p.gesamt_tiefe]).toEqual([2400, 250, 600]);
     expect(p.regelprotokoll.filter((r) => r.regel === "Erlaubte Gesamtmaße")).toHaveLength(3);
   });
   it("teilt zu breite Spalten automatisch (Mittelwand)", () => {
@@ -246,5 +257,88 @@ describe("Struktur-Schema und Exporte", () => {
     expect(w.schublade_front_hoehe).toMatch(/^\[\d+(\.\d)?, \d+(\.\d)?\]$/);
     expect(w.deckel_aufgesetzt).toBe("false");
     expect("regelprotokoll" in w).toBe(false);
+  });
+});
+
+describe("Lowboards (Klappen, Türen, offene Fächer, hängend)", () => {
+  it("Klappen-Lowboard 160 × 47 × 35: 2 Klappen, Topfbänder, Klappenhalter, keine Führungen", () => {
+    const p = scale(struktur([[1], [1]], { sockel: { typ: "fuesse", hoehe_rel_zur_gesamthoehe: 0.25, fussform: "metall_haarnadel" } }, [["klappe"], ["klappe"]]), {
+      breite: 1600,
+      hoehe: 470,
+      tiefe: 350,
+      holzart: "eiche",
+    });
+    pruefeInvarianten(p);
+    expect(p.fach_art).toEqual(["klappe", "klappe"]);
+    expect(p.schubladen_anzahl).toBe(0);
+    const z = decompose(p);
+    expect(z.teile.filter((t) => t.id.endsWith("-KLAPPE"))).toHaveLength(2);
+    expect(z.beschlaege.find((b) => b.id === "B-FUEHRUNG")).toBeUndefined();
+    expect(z.beschlaege.find((b) => b.id === "B-KLAPPENHALTER")).toMatchObject({ anzahl: 2 });
+    expect(z.beschlaege.find((b) => b.id === "B-TOPFBAND")!.anzahl).toBeGreaterThanOrEqual(4);
+    expect(z.teile.find((t) => t.id === "K-RUECKWAND")!.bearbeitungen.some((b) => b.beschreibung.startsWith("Kabeldurchlass"))).toBe(true);
+    const k = calculate(p, undefined, z);
+    expect(k.positionen.some((x) => x.bezeichnung.startsWith("Topfband") && x.betrag > 0)).toBe(true);
+  });
+  it("Mitte offen, außen Türen: 3 Spalten, Türen ab 600 mm zweiflügelig", () => {
+    const p = scale(struktur([[1], [0.4, 0.6], [1]], {}, [["tuer"], ["offen", "schublade"], ["tuer"]]), { breite: 2400, hoehe: 550, tiefe: 420, holzart: "nussbaum" });
+    pruefeInvarianten(p);
+    expect(p.spalten_anzahl).toBe(3);
+    expect(p.fach_fluegel.filter((f) => f === 2)).toHaveLength(2);
+    const z = decompose(p);
+    expect(z.teile.find((t) => t.id.startsWith("K-ZWISCHENBODEN"))).toBeDefined();
+    expect(z.teile.filter((t) => t.id.endsWith("-TUER")).reduce((a, t) => a + t.anzahl, 0)).toBe(4);
+    expect(z.beschlaege.find((b) => b.id === "B-FUEHRUNG")).toMatchObject({ anzahl: 1 });
+  });
+  it("hängendes Lowboard: kein Sockel, Aufhänger und Montageschiene, keine Kippsicherung", () => {
+    const p = scale(struktur([[1], [1], [1]], { sockel: { typ: "haengend", hoehe_rel_zur_gesamthoehe: 0, fussform: "keine" } }, [["klappe"], ["klappe"], ["klappe"]]), {
+      breite: 1800,
+      hoehe: 300,
+      tiefe: 400,
+      holzart: "birke_multiplex",
+    });
+    pruefeInvarianten(p);
+    expect(p.sockel_hoehe).toBe(0);
+    expect(p.fuss_anzahl).toBe(0);
+    const z = decompose(p);
+    expect(z.beschlaege.find((b) => b.id === "B-AUFHAENGER")).toMatchObject({ anzahl: 2 });
+    expect(z.beschlaege.find((b) => b.id === "B-MONTAGESCHIENE")).toBeDefined();
+    expect(z.beschlaege.find((b) => b.id === "B-KIPPSICHERUNG")).toBeUndefined();
+  });
+  it("Nutzeränderung der Fach-Arten wird angewendet und protokolliert", () => {
+    const p = scale(struktur([[0.5, 0.5]]), { breite: 900, hoehe: 500, tiefe: 400, holzart: "buche", aenderungen: { fach_arten: [["offen", "schublade"]] } });
+    expect(p.fach_art).toEqual(["offen", "schublade"]);
+    expect(p.regelprotokoll.some((r) => r.aenderung.includes("offen"))).toBe(true);
+  });
+  it("hohe Klappen werden geteilt, Türen nicht", () => {
+    const p = scale(struktur([[1], [1]], { sockel: { typ: "ohne", hoehe_rel_zur_gesamthoehe: 0, fussform: "keine" } }, [["klappe"], ["tuer"]]), { breite: 1000, hoehe: 800, tiefe: 400, holzart: "eiche" });
+    expect(p.fach_art).toEqual(["klappe", "klappe", "tuer"]);
+  });
+  it("alte Strukturen ohne art gelten als Schubladen", () => {
+    const roh = struktur([[0.5, 0.5]]) as unknown as { spalten: { schubladen: Record<string, unknown>[] }[] };
+    for (const d of roh.spalten[0].schubladen) delete d.art;
+    const s = KommodeStrukturSchema.parse(ergaenzeFachArten(roh));
+    expect(s.spalten[0].schubladen.map((d) => d.art)).toEqual(["schublade", "schublade"]);
+  });
+  it("OpenSCAD-Parameterset setzt Fach-Arten in Anführungszeichen", () => {
+    const p = scale(struktur([[0.5, 0.5]], {}, [["klappe", "offen"]]), { breite: 1200, hoehe: 500, tiefe: 400, holzart: "buche" });
+    expect(openscadParameterSet(p).parameterSets.kommode.fach_art).toBe('["klappe", "offen"]');
+  });
+});
+
+describe("Lowboard-Vorlagen (Top 10)", () => {
+  it("es gibt 10 Vorlagen, alle gültig und ohne Regel-Konflikte", () => {
+    expect(LOWBOARD_VORLAGEN).toHaveLength(10);
+    for (const v of LOWBOARD_VORLAGEN) {
+      expect(KommodeStrukturSchema.safeParse(v.struktur).success).toBe(true);
+      expect(pruefeStruktur(v.struktur)).toEqual([]);
+      const p = scale(v.struktur, v.masse);
+      pruefeInvarianten(p);
+      // Aufteilung bleibt wie in der Vorlage (nichts zusammengelegt/geteilt)
+      expect(p.fach_art).toEqual(v.struktur.spalten.flatMap((s) => s.schubladen.map((d) => d.art)));
+      expect(p.hinweise.filter((h) => /unter Mindesthöhe|Kastenhöhe|begrenzt/.test(h))).toEqual([]);
+      const k = calculate(p);
+      expect(k.verkaufspreis_brutto).toBeGreaterThan(0);
+    }
   });
 });

@@ -25,7 +25,7 @@ export interface PlattenGruppe {
 }
 
 export const PLATTENFORMATE = {
-  massiv: { laenge: 2000, breite: 600 },
+  massiv: { laenge: 2500, breite: 600 },
   platte: { laenge: 2500, breite: 1250 },
   schnittfuge: 8,
   rand: 10,

@@ -1,6 +1,6 @@
 {
   "title": "KommodeParameter",
-  "$comment": "schema_version 1.0.0",
+  "$comment": "schema_version 1.1.0",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
@@ -93,7 +93,8 @@
         "fuesse",
         "sockelblende",
         "kufen",
-        "ohne"
+        "ohne",
+        "haengend"
       ]
     },
     "sockel_hoehe": {
@@ -166,6 +167,31 @@
         "griffmulde_gefraest",
         "push_to_open"
       ]
+    },
+    "faecher_anzahl": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "fach_art": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "schublade",
+          "klappe",
+          "tuer",
+          "offen"
+        ]
+      }
+    },
+    "fach_fluegel": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": -9007199254740991,
+        "maximum": 9007199254740991
+      }
     },
     "schubladen_anzahl": {
       "type": "integer",
@@ -318,6 +344,9 @@
     "front_material",
     "frontfuge",
     "griff_art",
+    "faecher_anzahl",
+    "fach_art",
+    "fach_fluegel",
     "schubladen_anzahl",
     "schublade_spalte",
     "schublade_front_x",

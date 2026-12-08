@@ -37,7 +37,7 @@ Alles hier ist **Annahme** und vom Möbelstudio noch zu prüfen. Konstruktionsre
 
 - Schubkastenböden immer 8 mm Birke-Sperrholz (kein Massivholz mit Querfaser einsperren).
 - Holzschwund-Hinweis: differentielles Schwindmaß tangential (Kiefer/Fichte/Eiche 0,36, Buche 0,41, Esche 0,38, Nussbaum 0,29 %/%) × ±2 % Holzfeuchte.
-- Plattenformate: Leimholz 2000 × 600 mm, Plattenware 2500 × 1250 mm; 10 mm Besäumrand, 8 mm Schnittfuge (Fräser). Massivholz wird nicht gedreht (Faser entlang der Plattenlänge), Plattenware schon.
+- Plattenformate: Leimholz 2500 × 600 mm, Plattenware 2500 × 1250 mm; 10 mm Besäumrand, 8 mm Schnittfuge (Fräser). Massivholz wird nicht gedreht (Faser entlang der Plattenlänge), Plattenware schon.
 
 ## 3. Kalkulation (BEISPIELWERTE)
 
@@ -64,3 +64,13 @@ Alles hier ist **Annahme** und vom Möbelstudio noch zu prüfen. Konstruktionsre
 - Ein claude.ai-Abo lässt sich technisch nicht als API-Zugang aus einer Web-App nutzen. Darum gibt es den Modus **„Claude-App“** (`AboAnalyzer`, `src/analyzer/abo.ts`): Die App kopiert einen Prompt (System-Prompt + JSON-Schema der Struktur), der Nutzer schickt ihn mit dem Foto in der Claude-App ab und fügt die Antwort wieder ein.
 - Die eingefügte Antwort darf Text drumherum enthalten; genommen wird der ```json-Block bzw. das erste `{…}`. Danach dieselbe Prüfung wie bei der API (`pruefeAntwort`: Zod, `ist_kommode`, Normierung der Anteile).
 - Dieser Modus ist Standard; der API-Modus bleibt als Option für später/Proxy.
+
+## Lowboards (Schema 1.1.0)
+- **Recherche „Top 10“ (Dez. 2026):** Händler und Vergleichsportale (u. a. Otto, Baur, moebel.de, Pfister, beste-testsieger.de, test-stiftung.de) veröffentlichen keine belastbare Bestsellerliste nach Bauform. Übereinstimmend genannt werden aber: Klappen, Türen, Schubladen, offene Gerätefächer, Mischformen und hängende Montage; typische Maße 140–240 cm breit, 30–60 cm hoch, 35–45 cm tief. Daraus sind die **10 Vorlagen** in `src/beispiele/lowboards.ts` abgeleitet – typische Aufteilungen, keine Kopien bestimmter Produkte.
+- **Fach-Arten:** Jede Spalte ist ein Stapel von Fächern; jedes Fach ist Schublade, Klappe, Tür oder offen. Mehr als eine Reihe nebeneinander innerhalb einer Spalte gibt es weiterhin nicht (dafür Spalten).
+- **Regeln:** Klappen höchstens 500 mm hoch (sonst geteilt), Türen ohne Höchstmaß, Mindesthöhe für Klappe/Tür/offen 120 mm. Türen ab 600 mm Frontbreite zweiflügelig. Die Mittelwand-Automatik (Schubkasten > 1000 mm) greift nur in Spalten mit Schubladen.
+- **Konstruktion:** Zwischen zwei Fächern einer Spalte, die nicht beide Schubladen sind, sitzt ein fester Zwischenboden (Lamello, Oberkante auf Höhe der Fuge). Türen/Klappen mit Topfbändern 110° (Ø 35 mm, 22,5 mm Kantenabstand, 2/3/4 Bänder bis 900/1600/darüber mm), Klappen mit Klappenhalter mit Bremse, Klappenscharniere an der Unterkante. Türen Anschlag außen (einflügelig: links, Annahme). Hinter Türen ab 350 mm lichter Höhe ein Einlegeboden auf 4 Bodenträgern. Je Spalte mit Klappe/Tür/offenem Fach ein Kabeldurchlass Ø 60 mm in der Rückwand.
+- **Hängend:** keine Füße/Sockel, verdeckte Schrankaufhänger (1 Paar, ab 1600 mm Breite 2 Paar) + Montageschiene über die lichte Breite; Hinweis ab 700 mm Höhe bzw. 2000 mm Breite. Keine Kippsicherung.
+- **Maße:** Breite jetzt bis 2400 mm (Lowboards bis 240 cm), Höhe ab 250 mm (hängende Boards). Leimholz-Rohformat dafür auf 2500 × 600 mm verlängert (gängige Lagerlänge), damit 240-cm-Deckel aus einem Stück passen.
+- **Kosten (Beispielwerte):** Topfband 3,50 €, Klappenhalter 14 €/Paar, Bodenträger 0,15 €, Schrankaufhänger 9 €/Paar, Montageschiene 7 €/m, Push-Öffner Tür 6 €, Tür/Klappe anschlagen 15 min.
+- **Lamellen-/Rillenfronten, Rattan, Schiebetüren, LED** bleiben „nicht abbildbar“ (werden glatt bzw. als Tür gebaut und als Hinweis gezeigt).

@@ -1,6 +1,6 @@
-# Möbelstudio-Konfigurator · Kommode
+# Möbelstudio-Konfigurator · Kommoden & Lowboards
 
-Web-App: **Inspirationsfoto einer Kommode + Wunschmaße + Holzart → baubarer Parametersatz → Preis → fertigungsreife Einzelteile.**
+Web-App: **Inspirationsfoto einer Kommode oder eines Lowboards (oder eine der 10 Lowboard-Vorlagen) + Wunschmaße + Holzart → baubarer Parametersatz → Preis → fertigungsreife Einzelteile.**
 
 Live: **https://olegator85.github.io/moebelstudio-konfigurator/**
 

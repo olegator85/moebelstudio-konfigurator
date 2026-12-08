@@ -1,4 +1,4 @@
-# Schnittstelle (schema_version 1.0.0)
+# Schnittstelle (schema_version 1.1.0)
 
 Die Fachlogik liegt als reine Funktionen in `src/core/` (kein DOM). Die spätere OpenSCAD-Anbindung und die Möbelstudio-App nutzen genau diese Funktionen bzw. denselben JSON-Parametersatz.
 
@@ -28,6 +28,14 @@ const kalkulation = calculate(p, kostensaetze);  // nutzt decompose intern
   - [`kommode-struktur.schema.json`](schema/kommode-struktur.schema.json)
   - [`kommode-parameter.schema.json`](schema/kommode-parameter.schema.json)
 
+### Änderungen 1.1.0 (Lowboards)
+
+- Struktur: jedes Fach hat `art` (`schublade` | `klappe` | `tuer` | `offen`). Ältere Antworten ohne `art` werden von `pruefeAntwort()` über `ergaenzeFachArten()` als Schubladen gelesen.
+- Neuer Sockeltyp `haengend` (Wandmontage, Sockelhöhe 0, Schrankaufhänger + Montageschiene, keine Kippsicherung).
+- Parameter: neu `faecher_anzahl`, `fach_art[]`, `fach_fluegel[]`. Die Listen `schublade_*` enthalten jetzt **alle Fächer** (Länge `faecher_anzahl`); Kastenmaße sind 0, wenn das Fach keine Schublade ist. `schubladen_anzahl` zählt nur echte Schubladen.
+- Eingabe: `aenderungen.fach_arten[][]` (Arten je Spalte, oben → unten).
+- Erlaubte Maße: Breite bis 2400 mm, Höhe ab 250 mm.
+
 ## 1. KommodeStruktur (Bilderkennung, relativ)
 
 Ergebnis von `StructureAnalyzer.analysiere()`. Auch Structured-Output-Schema für Claude. Keine absoluten Maße.
@@ -38,8 +46,8 @@ Ergebnis von `StructureAnalyzer.analysiere()`. Auch Structured-Output-Schema fü
 | `konfidenz` | 0–1 | Sicherheit der Aufteilung |
 | `ansicht` | `frontal` \| `schraeg` \| `seitlich` | |
 | `verhaeltnis_breite_zu_hoehe` | Zahl | Korpus ohne Sockel |
-| `spalten[]` | `{ breite_rel, schubladen[{ hoehe_rel }] }` | links → rechts; Schubladen oben → unten; Summen je 1 |
-| `sockel` | `{ typ, hoehe_rel_zur_gesamthoehe, fussform }` | `fuesse` \| `sockelblende` \| `kufen` \| `ohne`; `konisch` \| `gerade` \| `metall_haarnadel` \| `keine` |
+| `spalten[]` | `{ breite_rel, schubladen[{ hoehe_rel, art }] }` | links → rechts; Fächer oben → unten; Summen je 1; `art`: `schublade` \| `klappe` \| `tuer` \| `offen` |
+| `sockel` | `{ typ, hoehe_rel_zur_gesamthoehe, fussform }` | `fuesse` \| `sockelblende` \| `kufen` \| `ohne` \| `haengend`; `konisch` \| `gerade` \| `metall_haarnadel` \| `keine` |
 | `deckel` | `{ ueberstand, staerke_optik }` | `duenn` \| `normal` \| `massiv` |
 | `fronten` | `{ art, fugenbild }` | `aufliegend` \| `eingelegt`; `schmal` \| `breit` |
 | `griffe.art` | | `knopf` \| `buegel` \| `griffleiste` \| `griffmulde_gefraest` \| `push_to_open` |
@@ -50,7 +58,7 @@ Ergebnis von `StructureAnalyzer.analysiere()`. Auch Structured-Output-Schema fü
 
 ## 2. KommodeParameter (mm, flach) – der OpenSCAD-Parametersatz
 
-Flaches JSON, snake_case, alle Längen in mm. Schubladen als **parallele Listen** `schublade_*` (Index i = Schublade i, Spalte für Spalte von links, innerhalb der Spalte von oben nach unten) – so liest OpenSCAD sie direkt als Vektoren.
+Flaches JSON, snake_case, alle Längen in mm. Fächer als **parallele Listen** `schublade_*` und `fach_*` (Index i = Fach i, Spalte für Spalte von links, innerhalb der Spalte von oben nach unten) – so liest OpenSCAD sie direkt als Vektoren.
 
 | Gruppe | Felder |
 |---|---|
@@ -62,7 +70,8 @@ Flaches JSON, snake_case, alle Längen in mm. Schubladen als **parallele Listen*
 | Sockel | `sockel_typ`, `sockel_hoehe`, `sockel_rueckversatz`, `fuss_form`, `fuss_anzahl` |
 | Spalten | `spalten_anzahl`, `mittelwand_anzahl`, `spalten_lichte_breiten[]`, `spalten_x[]` (linke Innenkante, ab Außenkante) |
 | Fronten | `front_art`, `front_aufgesetzt`, `front_staerke`, `front_material`, `frontfuge`, `griff_art` |
-| Schubladen | `schubladen_anzahl`, `schublade_spalte[]` (1-basiert), `schublade_front_x[]`, `schublade_front_y[]` (Unterkante ab Boden), `schublade_front_breite[]`, `schublade_front_hoehe[]`, `schublade_kasten_breite[]` (außen), `schublade_kasten_hoehe[]`, `schublade_kasten_tiefe[]`, `schublade_kasten_y[]`, `fuehrung_laenge`, `fuehrung_luft_seite`, `zargen_staerke`, `zargen_material`, `schubkasten_boden_staerke`, `schubkasten_boden_material` |
+| Fächer | `faecher_anzahl`, `fach_art[]`, `fach_fluegel[]` (Türflügel 1/2, sonst 0) |
+| Schubladen | `schubladen_anzahl` (nur Schubladen), `schublade_spalte[]` (1-basiert), `schublade_front_x[]`, `schublade_front_y[]` (Unterkante ab Boden), `schublade_front_breite[]`, `schublade_front_hoehe[]`, `schublade_kasten_breite[]` (außen), `schublade_kasten_hoehe[]`, `schublade_kasten_tiefe[]`, `schublade_kasten_y[]`, `fuehrung_laenge`, `fuehrung_luft_seite`, `zargen_staerke`, `zargen_material`, `schubkasten_boden_staerke`, `schubkasten_boden_material` |
 | Sicherheit/Info | `kippsicherung`, `hinweise[]`, `regelprotokoll[{ regel, aenderung, grund }]` |
 
 Koordinaten: x ab linker Außenkante (Gesamtbreite), y bzw. z ab Standfläche. Export in der App: **parameter.json**.

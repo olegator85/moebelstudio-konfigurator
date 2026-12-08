@@ -3,6 +3,7 @@ import { ClaudeAnalyzer } from "../analyzer/claude";
 import { ManualAnalyzer, STANDARD_MANUELL, strukturZuManuell, type ManuelleEingabe } from "../analyzer/manual";
 import type { BildDaten, StructureAnalyzer } from "../analyzer/types";
 import beispielDaten from "../beispiele/daten.json";
+import { LOWBOARD_VORLAGEN } from "../beispiele/lowboards";
 import { calculate, KOSTENART_NAMEN, type Kalkulation, type Kostenart } from "../core/calculate";
 import { decompose } from "../core/decompose";
 import { dez, openscadParameterSet, teilelisteCsv } from "../core/export";
@@ -11,6 +12,9 @@ import { plattenbedarf, type PlattenGruppe } from "../core/plattenbedarf";
 import { mitStandard, STANDARD_REGELN, type Regeln } from "../core/regeln";
 import { scale } from "../core/scale";
 import {
+  FACHART_NAMEN,
+  FACHARTEN,
+  fachArtenFuer,
   FRONTARTEN,
   FUSSFORMEN,
   GRIFFARTEN,
@@ -19,6 +23,7 @@ import {
   OBERFLAECHEN,
   SOCKELTYPEN,
   type Eingabe,
+  type FachArt,
   type Holzart,
   type KommodeParameter,
   type KommodeStruktur,
@@ -26,7 +31,7 @@ import {
 } from "../core/schema";
 import { bildFuerApi, ladeBild, verkleinere } from "./bild";
 import { speicher, type Stand } from "./speicher";
-import { esc, kontrollZeichnung, plattenVorschau, teilSkizze } from "./svg";
+import { esc, kontrollZeichnung, plattenVorschau, strukturIcon, teilSkizze } from "./svg";
 import { teilen } from "./teilen";
 
 interface Beispiel {
@@ -40,7 +45,7 @@ const BEISPIELE = beispielDaten as Beispiel[];
 const BASIS = import.meta.env.BASE_URL;
 
 const NAMEN = {
-  sockel: { fuesse: "Füße", sockelblende: "Sockelblende", kufen: "Kufen", ohne: "ohne Sockel" },
+  sockel: { fuesse: "Füße", sockelblende: "Sockelblende", kufen: "Kufen", ohne: "ohne Sockel", haengend: "hängend (Wand)" },
   fuss: { konisch: "konisch (Holz)", gerade: "gerade (Holz)", metall_haarnadel: "Haarnadel (Metall)", keine: "keine" },
   griff: { knopf: "Knopf", buegel: "Bügelgriff", griffleiste: "Griffleiste", griffmulde_gefraest: "Griffmulde gefräst", push_to_open: "Push-to-open (grifflos)" },
   front: { aufliegend: "aufliegend", eingelegt: "eingelegt" },
@@ -90,7 +95,7 @@ export class App {
     const titel = ["Foto", "Maße und Holz", "Erkannte Struktur", "Skalierte Kommode", "Preis", "Einzelteile"];
     this.root.innerHTML = `
       <header class="kopf">
-        <h1>Möbelstudio <span>Kommoden-Konfigurator</span></h1>
+        <h1>Möbelstudio <span>Kommoden &amp; Lowboards</span></h1>
         <nav>
           <button class="kopfknopf" data-aktion="verlauf" aria-label="Verlauf">🕘</button>
           <button class="kopfknopf" data-aktion="einstellungen" aria-label="Einstellungen">⚙︎</button>
@@ -200,7 +205,15 @@ export class App {
           (bs) => `<button class="beispiel ${b?.beispielId === bs.id ? "aktiv" : ""}" data-aktion="beispiel" data-id="${bs.id}">
             <img src="${BASIS}${bs.bild}" alt="" loading="lazy"><span>${esc(bs.name)}</span></button>`,
         ).join("")}
-      </div>`;
+      </div>
+      <h3>Lowboard-Vorlagen <small>(die 10 gängigsten Bauformen – ohne Foto)</small></h3>
+      <div class="vorlagen">
+        ${LOWBOARD_VORLAGEN.map(
+          (v) => `<button class="vorlage ${b?.beispielId === v.id ? "aktiv" : ""}" data-aktion="vorlage" data-id="${v.id}">
+            ${strukturIcon(v.struktur)}<span><b>${esc(v.name)}</b><small>${esc(v.beschreibung)} · ${v.masse.breite / 10} × ${v.masse.hoehe / 10} × ${v.masse.tiefe / 10} cm</small></span></button>`,
+        ).join("")}
+      </div>
+      <p class="tipp klein">Vorlage wählen, dann in Schritt 2 Maße und Holz anpassen und in Schritt 3 jedes Fach antippen: Schublade → Klappe → Tür → offen.</p>`;
   }
 
   private async neuesFoto(datei: File) {
@@ -232,6 +245,16 @@ export class App {
     this.st.eingabe = { ...bs.masse, oberflaeche: bs.struktur.oberflaeche };
     this.uebernehmeStruktur(structuredClone(bs.struktur), { quelle: "Gespeicherte Beispielantwort (kein API-Aufruf)", warnungen: [] });
     this.toast("Beispiel geladen – Ergebnis berechnet");
+  }
+
+  private vorlage(id: string) {
+    const v = LOWBOARD_VORLAGEN.find((x) => x.id === id);
+    if (!v) return;
+    this.apiBild = null;
+    this.st.bild = { dataUrl: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(strukturIcon(v.struktur).replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" '))}`, name: `Vorlage: ${v.name}`, beispielId: v.id };
+    this.st.eingabe = { ...v.masse, oberflaeche: v.struktur.oberflaeche };
+    this.uebernehmeStruktur(structuredClone(v.struktur), { quelle: "Lowboard-Vorlage (kein API-Aufruf)", warnungen: [] });
+    this.toast("Vorlage geladen – jetzt Maße und Fächer anpassen");
   }
 
   // ---------- Schritt 2: Maße ----------
@@ -305,14 +328,19 @@ export class App {
       .join("");
     const schubladen = Array.from({ length: m.spalten }, (_, i) => {
       const k = m.schubladen_je_spalte[i] ?? m.schubladen_je_spalte[m.schubladen_je_spalte.length - 1] ?? 3;
-      return `<div class="stepper"><span>Spalte ${i + 1}</span>
+      const arten = fachArtenFuer(m.fach_arten?.[i], k);
+      const chips = arten
+        .map((a, j) => `<button class="fach fach-${a}" data-aktion="fachart" ${d} data-spalte="${i}" data-fach="${j}" aria-label="Fach ${j + 1}: ${FACHART_NAMEN[a]} – antippen zum Wechseln">${FACHART_NAMEN[a]}</button>`)
+        .join("");
+      return `<div class="spaltenblock"><div class="stepper"><span>Spalte ${i + 1}</span>
         <button data-aktion="schubladen" ${d} data-spalte="${i}" data-delta="-1" aria-label="weniger">−</button>
         <output>${k}</output>
-        <button data-aktion="schubladen" ${d} data-spalte="${i}" data-delta="1" aria-label="mehr">+</button></div>`;
+        <button data-aktion="schubladen" ${d} data-spalte="${i}" data-delta="1" aria-label="mehr">+</button></div>
+        <div class="faecher">${chips}</div></div>`;
     }).join("");
     return `
       <div class="feld"><span>Spalten</span><div class="segment">${spalten}</div></div>
-      <div class="feld"><span>Schubladen je Spalte</span><div class="stepperliste">${schubladen}</div></div>
+      <div class="feld"><span>Fächer je Spalte <small>(von oben nach unten – Fach antippen: Schublade → Klappe → Tür → offen)</small></span><div class="stepperliste">${schubladen}</div></div>
       <div class="raster2">
         <label class="feld"><span>Sockel</span><select data-feld="struktur" ${d} data-name="sockel_typ">${opt(SOCKELTYPEN, m.sockel_typ, NAMEN.sockel)}</select></label>
         ${m.sockel_typ === "fuesse" ? `<label class="feld"><span>Fußform</span><select data-feld="struktur" ${d} data-name="fussform">${opt(FUSSFORMEN.filter((f) => f !== "keine"), m.fussform, NAMEN.fuss)}</select></label>` : ""}
@@ -406,13 +434,25 @@ export class App {
     const m = strukturZuManuell(s);
     const n = a.spalten ?? s.spalten.length;
     const basis = m.schubladen_je_spalte;
+    const anzahl = Array.from({ length: n }, (_, i) => a.schubladen_je_spalte?.[i] ?? (a.spalten ? basis[i] ?? basis[basis.length - 1] : basis[i]));
     return {
       ...m,
       spalten: n,
-      schubladen_je_spalte: Array.from({ length: n }, (_, i) => a.schubladen_je_spalte?.[i] ?? (a.spalten ? basis[i] ?? basis[basis.length - 1] : basis[i])),
+      schubladen_je_spalte: anzahl,
+      fach_arten: anzahl.map((k, i) => (a.fach_arten?.[i]?.length === k ? [...a.fach_arten[i]] : this.basisArten(i, k))),
       sockel_typ: a.sockel_typ ?? m.sockel_typ,
       griff: a.griff_art ?? m.griff,
     };
+  }
+
+  /** Fach-Arten, die scale ohne Nutzeränderung der Arten wählen würde (gleiche Logik wie dort). */
+  private basisArten(i: number, k: number): FachArt[] {
+    return this.basisArtenFuer(this.st.eingabe.aenderungen ?? {}, i, k);
+  }
+  private basisArtenFuer(a: NonNullable<Eingabe["aenderungen"]>, i: number, k: number): FachArt[] {
+    const s = this.st.struktur!;
+    const sp = a.spalten && a.spalten !== s.spalten.length ? (s.spalten[i] ?? s.spalten[s.spalten.length - 1]) : s.spalten[i];
+    return fachArtenFuer(sp?.schubladen.map((d) => d.art ?? "schublade"), k);
   }
 
   private zeigeStruktur() {
@@ -425,10 +465,11 @@ export class App {
     }
     const w = this.wirksam();
     const konf = Math.round(s.konfidenz * 100);
-    this.$("#s3-kurz").textContent = `${w.spalten} Sp. · ${w.schubladen_je_spalte.reduce((x, y) => x + y, 0)} Schubl. · ${konf} %`;
+    this.$("#s3-kurz").textContent = `${w.spalten} Sp. · ${w.schubladen_je_spalte.reduce((x, y) => x + y, 0)} Fächer · ${konf} %`;
+    const fachText = (w.fach_arten ?? []).map((arten) => arten.map((x) => FACHART_NAMEN[x]).join(", ")).join(" | ");
     this.$("#s3-inhalt").innerHTML = `
       <div class="zusammenfassung">
-        <p><b>${w.spalten} Spalte${w.spalten > 1 ? "n" : ""}</b> mit ${w.schubladen_je_spalte.join(" / ")} Schubladen, ${NAMEN.sockel[w.sockel_typ]}${w.sockel_typ === "fuesse" ? ` (${NAMEN.fuss[s.sockel.fussform]})` : ""}, ${NAMEN.griff[w.griff]}, Fronten ${NAMEN.front[s.fronten.art]}.</p>
+        <p><b>${w.spalten} Spalte${w.spalten > 1 ? "n" : ""}</b> mit ${w.schubladen_je_spalte.join(" / ")} Fächern (${esc(fachText)}), ${NAMEN.sockel[w.sockel_typ]}${w.sockel_typ === "fuesse" ? ` (${NAMEN.fuss[s.sockel.fussform]})` : ""}, ${NAMEN.griff[w.griff]}, Fronten ${NAMEN.front[s.fronten.art]}.</p>
         <div class="konfidenz" title="Konfidenz"><div style="width:${konf}%" class="${konf < 50 ? "niedrig" : konf < 75 ? "mittel" : ""}"></div><span>Konfidenz ${konf} %</span></div>
         <p class="klein">Quelle: ${esc(a?.quelle ?? "–")} · Ansicht: ${NAMEN.ansicht[s.ansicht]} · Optik: ${esc(s.holz_optik)} · B/H ≈ ${dez(s.verhaeltnis_breite_zu_hoehe)}</p>
         <p class="klein">${esc(s.begruendung)}</p>
@@ -454,7 +495,8 @@ export class App {
     }
     const { p, z, k, pb } = e;
     // Schritt 4
-    this.$("#s4-kurz").textContent = `${p.spalten_anzahl} × Spalten, ${p.schubladen_anzahl} Schubladen`;
+    const zaehl = FACHARTEN.map((a) => [a, p.fach_art.filter((x) => x === a).length] as const).filter(([, c]) => c > 0);
+    this.$("#s4-kurz").textContent = `${p.spalten_anzahl} Sp. · ${zaehl.map(([a, c]) => `${c} ${a === "offen" ? "offen" : FACHART_NAMEN[a]}`).join(", ")}`;
     this.$("#s4-inhalt").innerHTML = `
       <div class="vergleich">
         <figure>${this.st.bild ? `<img src="${this.st.bild.dataUrl}" alt="Vorlage">` : `<div class="ohnebild">kein Foto</div>`}<figcaption>Vorlage</figcaption></figure>
@@ -466,7 +508,7 @@ export class App {
         <dt>Lichte Maße</dt><dd>${dez(p.lichte_breite)} × ${dez(p.lichte_hoehe)} × ${dez(p.lichte_tiefe)} mm</dd>
         <dt>Sockel</dt><dd>${NAMEN.sockel[p.sockel_typ]}${p.sockel_hoehe ? `, ${p.sockel_hoehe} mm` : ""}${p.fuss_anzahl ? `, ${p.fuss_anzahl} × ${NAMEN.fuss[p.fuss_form]}` : ""}</dd>
         <dt>Deckel</dt><dd>${p.deckel_staerke} mm, ${p.deckel_aufgesetzt ? `aufgesetzt, Überstand ${p.deckel_ueberstand_seite} mm` : "zwischen den Seiten"}</dd>
-        <dt>Führungen</dt><dd>Vollauszug ${p.fuehrung_laenge} mm, Luft ${p.fuehrung_luft_seite} mm je Seite</dd>
+        ${p.schubladen_anzahl ? `<dt>Führungen</dt><dd>Vollauszug ${p.fuehrung_laenge} mm, Luft ${p.fuehrung_luft_seite} mm je Seite</dd>` : ""}
         <dt>Fronten</dt><dd>${NAMEN.front[p.front_art]}, Fuge ${p.frontfuge} mm, ${NAMEN.griff[p.griff_art]}</dd>
       </dl>
       ${p.hinweise.length ? `<ul class="warnliste">${p.hinweise.map((h) => `<li>${esc(h)}</li>`).join("")}</ul>` : ""}
@@ -590,6 +632,9 @@ export class App {
     const a = ziel.dataset.aktion!;
     if (ziel.tagName === "BUTTON") ev.preventDefault();
     switch (a) {
+      case "vorlage":
+        this.vorlage(ziel.dataset.id!);
+        break;
       case "beispiel":
         await this.beispiel(ziel.dataset.id!);
         break;
@@ -628,6 +673,7 @@ export class App {
         break;
       case "spalten":
       case "schubladen":
+      case "fachart":
         this.strukturKnopf(ziel);
         break;
       case "zuruecksetzen":
@@ -657,15 +703,24 @@ export class App {
   private strukturKnopf(el: HTMLElement) {
     const ziel = el.dataset.ziel as "manuell" | "korrektur";
     const werte = ziel === "manuell" ? this.st.manuell : this.wirksam();
+    const alt = werte.fach_arten ?? [];
     if (el.dataset.aktion === "spalten") {
       const n = Number(el.dataset.wert);
       werte.spalten = n;
       werte.schubladen_je_spalte = Array.from({ length: n }, (_, i) => werte.schubladen_je_spalte[i] ?? werte.schubladen_je_spalte[0] ?? 3);
+      werte.fach_arten = werte.schubladen_je_spalte.map((k, i) => fachArtenFuer(alt[i] ?? alt[alt.length - 1], k));
+    } else if (el.dataset.aktion === "fachart") {
+      const i = Number(el.dataset.spalte);
+      const j = Number(el.dataset.fach);
+      const arten = werte.schubladen_je_spalte.map((k, x) => fachArtenFuer(alt[x], k));
+      arten[i][j] = FACHARTEN[(FACHARTEN.indexOf(arten[i][j]) + 1) % FACHARTEN.length];
+      werte.fach_arten = arten;
     } else {
       const i = Number(el.dataset.spalte);
       const neu = Math.min(8, Math.max(1, (werte.schubladen_je_spalte[i] ?? 3) + Number(el.dataset.delta)));
       werte.schubladen_je_spalte = [...werte.schubladen_je_spalte];
       werte.schubladen_je_spalte[i] = neu;
+      werte.fach_arten = werte.schubladen_je_spalte.map((k, x) => fachArtenFuer(alt[x], k));
     }
     if (ziel === "manuell") {
       this.zeigeMasse();
@@ -681,6 +736,8 @@ export class App {
     const basis = s.spalten.map((sp) => sp.schubladen.length);
     const effektivBasis = Array.from({ length: w.spalten }, (_, i) => (aend.spalten ? basis[i] ?? basis[basis.length - 1] : basis[i]));
     if (w.schubladen_je_spalte.some((k, i) => k !== effektivBasis[i])) aend.schubladen_je_spalte = w.schubladen_je_spalte;
+    if (w.fach_arten?.some((arten, i) => arten.some((x, j) => x !== this.basisArtenFuer(aend, i, w.schubladen_je_spalte[i])[j])))
+      aend.fach_arten = w.fach_arten;
     if (w.sockel_typ !== s.sockel.typ) aend.sockel_typ = w.sockel_typ;
     if (w.griff !== s.griffe.art) aend.griff_art = w.griff;
     this.st.eingabe = { ...this.st.eingabe, aenderungen: Object.keys(aend).length ? aend : undefined };
