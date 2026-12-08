@@ -1,0 +1,9 @@
+:root { font-family: system-ui, sans-serif; color: #2f2a24; background: #f6f2ec; }
+body { margin: 0; }
+.kopf { background: #2f2a24; color: #fff; padding: 12px 16px; }
+.kopf h1 { margin: 0; font-size: 1.1rem; }
+.kopf h1 span { font-weight: 400; opacity: .75; }
+main { max-width: 760px; margin: 0 auto; padding: 12px; }
+.schritt { background: #fff; border-radius: 12px; margin: 0 0 12px; }
+.schritt summary { min-height: 44px; display: flex; align-items: center; gap: 10px; padding: 0 14px; font-weight: 600; }
+.leer { padding: 0 14px 14px; color: #776; }

@@ -1,19 +1,31 @@
-# Möbelstudio-Konfigurator
+# Möbelstudio-Konfigurator · Kommode
 
-Ein Konfigurator für die Planung und individuelle Gestaltung von Möbeln.
+Web-App: **Inspirationsfoto einer Kommode + Wunschmaße + Holzart → baubarer Parametersatz → Preis → fertigungsreife Einzelteile.**
 
-## Überblick
+Live: **https://olegator85.github.io/moebelstudio-konfigurator/**
 
-Dieses Projekt soll dabei helfen, Möbel nach persönlichen Anforderungen zusammenzustellen und zu visualisieren. Weitere Informationen zu Funktionen, Einrichtung und Nutzung werden ergänzt, sobald sie verfügbar sind.
+## Einmalige Einstellung in GitHub (vom Handy)
 
-## Status
+1. Repository in der GitHub-App oder im Handy-Browser öffnen → **Settings** → **Pages**.
+2. Unter **Build and deployment → Source** den Eintrag **„GitHub Actions“** wählen.
 
-Das Projekt befindet sich am Anfang der Entwicklung.
+Danach baut der Workflow `.github/workflows/pages.yml` bei jedem Push auf `main` (Tests + Build) und veröffentlicht die Seite. Den Fortschritt siehst du im Tab **Actions**.
 
-## Entwicklung
+## Ablauf in der App
 
-Installations- und Startanweisungen folgen, sobald die technische Grundlage des Projekts eingerichtet ist.
+1. **Foto** hochladen (Galerie/Kamera) oder ein Beispiel wählen. Pinterest-Bilder: in Pinterest speichern, dann hier hochladen (direkte Links scheitern an CORS).
+2. **Maße und Holz** eingeben (cm oder mm), Holzart, Oberfläche → „Analysieren“.
+3. **Erkannte Struktur** prüfen und korrigieren (Spalten, Schubladen, Sockel, Griffe).
+4. **Skalierte Kommode**: Kontroll-Zeichnung mit Bemaßung und Regelprotokoll.
+5. **Preis**: Verkaufspreis brutto/netto mit Aufschlüsselung.
+6. **Einzelteile**: Teileliste, Beschläge, Plattenbedarf, Exporte (CSV/JSON/OpenSCAD).
 
-## Lizenz
+Ohne API-Schlüssel funktioniert alles über die manuelle Eingabe und die Beispiele. Mit eigenem Anthropic-API-Schlüssel (Einstellungen ⚙︎) erkennt Claude die Struktur aus dem Foto. Der Schlüssel bleibt nur im `localStorage` des Geräts – **nur für den Eigengebrauch**.
 
-Noch nicht festgelegt.
+## Technik
+
+- Vite + TypeScript, ohne Backend, statisch auf GitHub Pages
+- Fachlogik ohne DOM in `src/core/` (`scale`, `decompose`, `calculate`) – später auch für OpenSCAD und die Möbelstudio-App
+- Tests: `npm test` (Vitest), Build: `npm run build`, Oberflächen-Check: `npm run e2e` (Playwright, 390 px)
+
+Doku: [`docs/ANNAHMEN.md`](docs/ANNAHMEN.md), [`docs/SCHNITTSTELLE.md`](docs/SCHNITTSTELLE.md), Projektregeln in [`CLAUDE.md`](CLAUDE.md).
