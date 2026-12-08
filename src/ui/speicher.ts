@@ -21,7 +21,7 @@ export interface Stand {
   bild?: { dataUrl: string; name: string; beispielId?: string };
   einheit: "cm" | "mm";
   eingabe: Eingabe;
-  modus: "claude" | "manuell";
+  modus: "abo" | "claude" | "manuell";
   manuell: ManuelleEingabe;
   struktur?: KommodeStruktur;
   analyse?: AnalyseInfo;

@@ -3,7 +3,8 @@
 // Exporte (Download), Einstellungen, keine Konsolenfehler, kein horizontales Scrollen.
 import { spawn } from "node:child_process";
 import { createRequire } from "node:module";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
+const BEISPIELE = JSON.parse(readFileSync("src/beispiele/daten.json", "utf8"));
 
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
@@ -75,6 +76,16 @@ try {
     await page.locator('[data-aktion="analysieren"]').click();
     await page.waitForFunction(() => document.querySelector("#s3-kurz")?.textContent?.startsWith("2 Sp."));
     pruefe(true, `[${breite}] ManualAnalyzer liefert Struktur`);
+
+    // Claude-App (Abo): Antwort einfügen
+    await page.locator('[data-aktion="modus"][data-wert="abo"]').click();
+    pruefe(await page.locator('#s2 [data-aktion="prompt-kopieren"]').count() === 1, `[${breite}] Abo-Modus zeigt Prompt-Knopf`);
+    const abo = { ...BEISPIELE[0].struktur, spalten: [{ breite_rel: 0.5, schubladen: [{ hoehe_rel: 0.5 }, { hoehe_rel: 0.5 }] }, { breite_rel: 0.5, schubladen: [{ hoehe_rel: 1 }] }] };
+    await page.locator('#s2 [data-feld="abo-antwort"]').fill("Hier das Ergebnis:\n```json\n" + JSON.stringify(abo) + "\n```");
+    await page.locator('[data-aktion="analysieren"]').click();
+    await page.waitForFunction(() => document.querySelector("#s3-kurz")?.textContent?.startsWith("2 Sp."));
+    pruefe(true, `[${breite}] AboAnalyzer übernimmt eingefügte Antwort`);
+    await page.locator('[data-aktion="modus"][data-wert="manuell"]').click();
 
     // Neu laden → Stand bleibt
     await page.reload();

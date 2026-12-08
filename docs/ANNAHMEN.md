@@ -59,3 +59,8 @@ Alles hier ist **Annahme** und vom Möbelstudio noch zu prüfen. Konstruktionsre
 - Korrekturen von Spaltenzahl, Schubladenzahl, Sockeltyp und Griffart gehen als „Nutzeränderung“ an `scale` (stehen im Regelprotokoll). Spalten werden dabei gleich breit, neue Schubladen gleich hoch.
 - Verlauf: die letzten 10 Analysen (inkl. Beispiele) mit Miniaturbild im `localStorage`.
 - Kosten je Claude-Analyse grob 2–5 Cent (Bild + Antwort); nicht gemessen.
+
+## Claude-App-Modus (Abo, ohne API-Kosten)
+- Ein claude.ai-Abo lässt sich technisch nicht als API-Zugang aus einer Web-App nutzen. Darum gibt es den Modus **„Claude-App“** (`AboAnalyzer`, `src/analyzer/abo.ts`): Die App kopiert einen Prompt (System-Prompt + JSON-Schema der Struktur), der Nutzer schickt ihn mit dem Foto in der Claude-App ab und fügt die Antwort wieder ein.
+- Die eingefügte Antwort darf Text drumherum enthalten; genommen wird der ```json-Block bzw. das erste `{…}`. Danach dieselbe Prüfung wie bei der API (`pruefeAntwort`: Zod, `ist_kommode`, Normierung der Anteile).
+- Dieser Modus ist Standard; der API-Modus bleibt als Option für später/Proxy.

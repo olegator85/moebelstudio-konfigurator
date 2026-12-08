@@ -46,7 +46,7 @@ Ergebnis von `StructureAnalyzer.analysiere()`. Auch Structured-Output-Schema fü
 | `holz_optik`, `oberflaeche` | Text, `geoelt` \| `lackiert` \| `gebeizt` | |
 | `nicht_abbildbar[]` | Text | Details, die die Vorlage nicht kann |
 
-**StructureAnalyzer** (`src/analyzer/types.ts`): `analysiere(bild: BildDaten | null, signal?) → Promise<AnalyseErgebnis>`. Umsetzungen: `ClaudeAnalyzer` (Browser, eigener Schlüssel), `ManualAnalyzer` (Formular). Ein späterer `ProxyAnalyzer` (z. B. Cloudflare Worker, der den Schlüssel serverseitig hält) implementiert dasselbe Interface und schickt `BildDaten` an den Proxy; der Proxy führt denselben Aufruf wie `ClaudeAnalyzer` aus (Systemprompt `src/analyzer/prompt.ts`, Schema `KommodeStrukturSchema`) und gibt die Rohantwort zurück, die mit `pruefeAntwort()` validiert wird.
+**StructureAnalyzer** (`src/analyzer/types.ts`): `analysiere(bild: BildDaten | null, signal?) → Promise<AnalyseErgebnis>`. Umsetzungen: `ClaudeAnalyzer` (Browser, eigener Schlüssel), `AboAnalyzer` (in der Claude-App erzeugte, eingefügte Antwort – nutzt das Abo, keine API-Kosten), `ManualAnalyzer` (Formular). Ein späterer `ProxyAnalyzer` (z. B. Cloudflare Worker, der den Schlüssel serverseitig hält) implementiert dasselbe Interface und schickt `BildDaten` an den Proxy; der Proxy führt denselben Aufruf wie `ClaudeAnalyzer` aus (Systemprompt `src/analyzer/prompt.ts`, Schema `KommodeStrukturSchema`) und gibt die Rohantwort zurück, die mit `pruefeAntwort()` validiert wird.
 
 ## 2. KommodeParameter (mm, flach) – der OpenSCAD-Parametersatz
 

@@ -1,3 +1,4 @@
+import { AboAnalyzer, chatPrompt } from "../analyzer/abo";
 import { ClaudeAnalyzer } from "../analyzer/claude";
 import { ManualAnalyzer, STANDARD_MANUELL, strukturZuManuell, type ManuelleEingabe } from "../analyzer/manual";
 import type { BildDaten, StructureAnalyzer } from "../analyzer/types";
@@ -55,7 +56,7 @@ const opt = <T extends string>(werte: readonly T[], aktuell: string, namen: Reco
 const STANDARD_STAND: Stand = {
   einheit: "cm",
   eingabe: { breite: 800, hoehe: 900, tiefe: 450, holzart: "eiche", oberflaeche: "geoelt" },
-  modus: "claude",
+  modus: "abo",
   manuell: STANDARD_MANUELL,
   offen: { s1: true, s2: true },
 };
@@ -73,6 +74,7 @@ export class App {
   private apiBild: BildDaten | null = null;
   private laeuft: AbortController | null = null;
   private speicherTimer = 0;
+  private aboText = "";
 
   constructor(private readonly root: HTMLElement) {
     const geladen = speicher.ladeStand();
@@ -263,14 +265,25 @@ export class App {
       </div>
       <h3>Struktur erkennen</h3>
       <div class="segment" role="group" aria-label="Erkennung">
-        <button data-aktion="modus" data-wert="claude" class="${this.st.modus === "claude" ? "an" : ""}">Claude (Foto)</button>
-        <button data-aktion="modus" data-wert="manuell" class="${this.st.modus === "manuell" ? "an" : ""}">Selbst eingeben</button>
+        <button data-aktion="modus" data-wert="abo" class="${this.st.modus === "abo" ? "an" : ""}">Claude-App</button>
+        <button data-aktion="modus" data-wert="claude" class="${this.st.modus === "claude" ? "an" : ""}">API</button>
+        <button data-aktion="modus" data-wert="manuell" class="${this.st.modus === "manuell" ? "an" : ""}">Selbst</button>
       </div>
       ${
-        this.st.modus === "claude"
+        this.st.modus === "abo"
+          ? `<ol class="abo">
+              <li><b>Prompt kopieren</b><br><button class="knopf" data-aktion="prompt-kopieren">📋 Prompt kopieren</button></li>
+              <li><b>In der Claude-App</b> einen neuen Chat öffnen, das <b>Foto anhängen</b>, den Prompt einfügen und senden.<br>
+                <a class="knopf" href="https://claude.ai/new" target="_blank" rel="noopener">Claude öffnen ↗</a></li>
+              <li><b>Antwort kopieren</b> (Kopier-Symbol unter der Antwort) und hier einfügen:<br>
+                <button class="knopf" data-aktion="einfuegen">📥 Aus Zwischenablage einfügen</button>
+                <textarea data-feld="abo-antwort" rows="4" placeholder="{ &quot;ist_kommode&quot;: true, … }">${esc(this.aboText)}</textarea></li>
+            </ol>
+            <p class="tipp klein">Läuft über dein Claude-Abo – keine API-Kosten.</p>`
+          : this.st.modus === "claude"
           ? hatKey
             ? `<p class="tipp klein">Claude erkennt Spalten, Schubladen, Sockel und Griffe aus dem Foto (Kosten je Analyse ca. 2–5 Cent).</p>`
-            : `<p class="warnung">Kein API-Schlüssel hinterlegt. <button class="link" data-aktion="einstellungen">Schlüssel eintragen</button> oder „Selbst eingeben“ wählen.</p>`
+            : `<p class="warnung">Kein API-Schlüssel hinterlegt (kostet extra). <button class="link" data-aktion="einstellungen">Schlüssel eintragen</button> – oder „Claude-App“ bzw. „Selbst“ wählen.</p>`
           : `<div class="manuell">${this.strukturFormular(this.st.manuell, "manuell")}</div>`
       }
       <div class="knopfreihe">
@@ -317,10 +330,12 @@ export class App {
     let analyzer: StructureAnalyzer;
     if (this.st.modus === "manuell") {
       analyzer = new ManualAnalyzer(() => this.st.manuell);
+    } else if (this.st.modus === "abo") {
+      analyzer = new AboAnalyzer(() => this.aboText);
     } else {
       const key = speicher.apiKey();
       if (!key) {
-        this.toast("Bitte API-Schlüssel eintragen oder „Selbst eingeben“ wählen.");
+        this.toast("Bitte API-Schlüssel eintragen – oder „Claude-App“ bzw. „Selbst“ wählen.");
         return;
       }
       if (!this.apiBild && this.st.bild) {
@@ -584,9 +599,26 @@ export class App {
         this.merke();
         break;
       case "modus":
-        this.st.modus = ziel.dataset.wert as "claude" | "manuell";
+        this.st.modus = ziel.dataset.wert as Stand["modus"];
         this.zeigeMasse();
         this.merke();
+        break;
+      case "prompt-kopieren":
+        try {
+          await navigator.clipboard.writeText(chatPrompt());
+          this.toast("Prompt kopiert – jetzt in der Claude-App einfügen");
+        } catch {
+          this.toast("Kopieren nicht erlaubt");
+        }
+        break;
+      case "einfuegen":
+        try {
+          this.aboText = await navigator.clipboard.readText();
+          this.zeigeMasse();
+          if (this.aboText.trim()) await this.analysieren();
+        } catch {
+          this.toast("Kein Zugriff auf die Zwischenablage – bitte lange ins Feld tippen und „Einfügen“ wählen.");
+        }
         break;
       case "analysieren":
         await this.analysieren();
@@ -671,6 +703,10 @@ export class App {
       const f = (el as HTMLInputElement).files?.[0];
       if (f) void this.neuesFoto(f);
       (el as HTMLInputElement).value = "";
+      return;
+    }
+    if (feld === "abo-antwort") {
+      this.aboText = el.value;
       return;
     }
     if (feld === "mass") {

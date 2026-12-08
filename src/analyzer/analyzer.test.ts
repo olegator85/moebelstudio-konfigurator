@@ -52,3 +52,25 @@ describe("Beispiele und ManualAnalyzer", () => {
     expect(e.ok).toBe(true);
   });
 });
+
+describe("AboAnalyzer (Antwort aus der Claude-App einfügen)", async () => {
+  const { AboAnalyzer, chatPrompt, jsonAusText } = await import("./abo");
+  const json = JSON.stringify(beispiele[1].struktur, null, 2);
+  it("liest JSON aus Codeblock mit Text drumherum", async () => {
+    const e = await new AboAnalyzer(() => `Hier ist die Analyse:\n\`\`\`json\n${json}\n\`\`\`\nViel Erfolg!`).analysiere();
+    expect(e.ok).toBe(true);
+    if (e.ok) expect(e.struktur.spalten).toHaveLength(2);
+  });
+  it("liest nacktes JSON", () => {
+    expect(JSON.parse(jsonAusText(`  ${json} `)).ist_kommode).toBe(true);
+  });
+  it("meldet leere und kaputte Eingaben", async () => {
+    expect((await new AboAnalyzer(() => "").analysiere()).ok).toBe(false);
+    expect((await new AboAnalyzer(() => "keine Ahnung").analysiere()).ok).toBe(false);
+  });
+  it("Prompt enthält Schema und Anweisung", () => {
+    const p = chatPrompt();
+    expect(p).toContain("verhaeltnis_breite_zu_hoehe");
+    expect(p).toContain("ausschließlich mit einem einzigen JSON-Objekt");
+  });
+});
